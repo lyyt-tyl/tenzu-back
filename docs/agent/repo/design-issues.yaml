@@ -1,0 +1,213 @@
+schema_version: "1.0"
+artifact: design_issues
+artifact_id: repo:design-issues
+scope:
+  id: scope:repo
+  kind: repo
+  source: /d/DESKTOP/rjgc/tenzu-back
+  docs_path: /c/Users/落雨天/.pi/agent/workspaces/--d-DESKTOP-rjgc-tenzu-back--/docs/agent/api/repo
+status: current
+evidence_mode: observed
+last_validated: null
+owners:
+  primary: codebase-recon
+  source_of_truth: true
+depends_on:
+  artifacts:
+    - repo:architecture
+    - repo:data-model
+    - repo:dependency-rules
+  scopes:
+    - scope:repo
+  contracts: []
+evidence:
+  - id: ev:di-api
+    kind: file
+    path: src/configurations/api.py
+    symbol: api
+    command: null
+    observation: API assembly imports stories.attachments.api and stories.comments.api while top-level attachments/comments are separate installed apps.
+    confidence: high
+  - id: ev:di-auth
+    kind: file
+    path: src/configurations/conf/auth.py
+    symbol: AccountSettings
+    command: null
+    observation: Social providers can be defined statically via SOCIALACCOUNT_PROVIDERS or dynamically via the admin SocialApp model.
+    confidence: high
+  - id: ev:di-backup
+    kind: command
+    path: null
+    symbol: null
+    command: grep -rniE 'backup|pg_dump|failover|replica' src buildrun
+    observation: No backup, restore, or failover configuration is present in source or deployment files.
+    confidence: medium
+  - id: ev:di-compliance
+    kind: command
+    path: null
+    symbol: null
+    command: grep -rniE 'export.*data|erasure|gdpr|right.to' src/users
+    observation: No automated data export or right-to-erasure endpoint was found in the users domain.
+    confidence: medium
+  - id: ev:di-cycle
+    kind: file
+    path: src/projects/memberships/services.py
+    symbol: null
+    command: null
+    observation: projects.memberships.services imports stories.assignments.repositories, closing a projects-stories dependency cycle.
+    confidence: high
+  - id: ev:di-ldap
+    kind: file
+    path: src/configurations/conf/auth.py
+    symbol: LDAPActivation
+    command: null
+    observation: LDAPActivation.lax documents that username conflicts with DB users make account takeover from LDAP possible.
+    confidence: high
+  - id: ev:di-observability
+    kind: file
+    path: src/configurations/settings.py
+    symbol: null
+    command: null
+    observation: Structured logging and Sentry are configured, but no metrics or alerting backend is wired.
+    confidence: high
+  - id: ev:di-rate-limit
+    kind: command
+    path: null
+    symbol: null
+    command: grep -rniE 'rate.?limit|throttl|brute.?force|lockout' src
+    observation: No rate limiting, throttling, or brute-force protection was found in source.
+    confidence: medium
+  - id: ev:di-sampledata
+    kind: file
+    path: src/base/sampledata/factories.py
+    symbol: null
+    command: null
+    observation: base.sampledata imports domain models and services, coupling the shared base app to every domain.
+    confidence: high
+  - id: ev:di-settings-apps
+    kind: file
+    path: src/configurations/settings.py
+    symbol: null
+    command: null
+    observation: INSTALLED_APPS registers top-level attachments and comments apps but not the shared memberships module.
+    confidence: high
+  - id: ev:di-tasksqueue
+    kind: file
+    path: src/configurations/conf/tasksqueue.py
+    symbol: TaskQueueSettings
+    command: null
+    observation: TASKS_MODULES_PATHS references tokens.tasks but no src/tokens module exists.
+    confidence: high
+unknowns:
+  - Severity and recommended actions are assessments based on static observation; they have not been confirmed with maintainers.
+  - The absence of rate limiting and metrics is inferred from static search and could be provided at the infrastructure layer outside the repo.
+  - The intended split between top-level attachments/comments and stories/attachments + stories/comments is undocumented and inferred from module layout.
+issues:
+  - id: issue:attachments-comments-adapter-split
+    name: Attachments/comments domain and adapter split
+    kind: ownership_gap
+    severity: medium
+    status: open
+    summary: Core domain models for attachments and comments live in top-level apps, while their API, event, and notification adapters live under stories/attachments and stories/comments, creating a confusing ownership boundary and naming collision.
+    affected: [component:attachments, component:comments, component:stories]
+    evidence: [ev:di-api, ev:di-settings-apps]
+    recommended_action: Document the ownership boundary or move shared adapters to a neutral location; align INSTALLED_APPS with the actual adapter layout.
+  - id: issue:availability-slo-undefined
+    name: Availability target undefined
+    kind: ambiguity
+    severity: medium
+    status: open
+    summary: No availability target, SLO, or capacity expectation is defined in code or docs, leaving reliability requirements implicit.
+    affected: [component:configurations]
+    evidence: [ev:di-observability]
+    recommended_action: Record an explicit availability target and degradation policy in project-intent or a future operating guide.
+  - id: issue:backup-failover-undefined
+    name: Backup and failover undefined
+    kind: operability_gap
+    severity: high
+    status: open
+    summary: No backup, restore, replication, or failover procedure for PostgreSQL, Redis, or object storage is present in the repo or deployment files.
+    affected: [component:configurations]
+    evidence: [ev:di-backup]
+    recommended_action: Define and codify backup/restore and failover runbooks; reference them from deployment config.
+  - id: issue:data-compliance-export-gap
+    name: Data export and erasure gap
+    kind: security_gap
+    severity: medium
+    status: open
+    summary: User deletion is supported via cascade, but no automated data export or right-to-erasure flow was observed for regulatory requests.
+    affected: [component:users]
+    evidence: [ev:di-compliance]
+    recommended_action: Add export/erasure endpoints or an operational procedure for data subject requests.
+  - id: issue:ldap-lax-account-takeover
+    name: LDAP lax mode account takeover risk
+    kind: security_gap
+    severity: high
+    status: open
+    summary: The documented lax LDAP mode does not handle username conflicts with DB users and can allow account takeover; the code itself warns to use it with caution.
+    affected: [component:auth]
+    evidence: [ev:di-ldap]
+    recommended_action: Guard username conflicts in lax mode or restrict the mode to trusted deployments with explicit documentation.
+  - id: issue:memberships-ownership-ambiguous
+    name: Shared memberships ownership ambiguous
+    kind: ownership_gap
+    severity: medium
+    status: open
+    summary: The memberships module is a shared library with models, services, and repositories, is not registered in INSTALLED_APPS, and imports project/workspace/import domain code; its boundary with projects.memberships and workspaces.memberships is undocumented.
+    affected: [component:memberships, component:projects, component:workspaces]
+    evidence: [ev:di-settings-apps]
+    recommended_action: Document the shared-membership ownership contract or split shared primitives from domain-specific membership services.
+  - id: issue:observability-metrics-gap
+    name: Metrics and alerting gap
+    kind: operability_gap
+    severity: medium
+    status: open
+    summary: Observability relies on structured logs, correlation IDs, and Sentry; no metrics exporter or alerting configuration is present.
+    affected: [component:configurations]
+    evidence: [ev:di-observability]
+    recommended_action: Add Prometheus-style metrics and alerting rules, and wire them into the operating guide.
+  - id: issue:projects-stories-cycle
+    name: Projects-stories dependency cycle
+    kind: structural_drift
+    severity: high
+    status: open
+    summary: stories depends on projects models/references/serializers/permissions while projects.memberships depends on stories.assignments, forming a bidirectional cycle that complicates change and testing.
+    affected: [component:projects, component:stories]
+    evidence: [ev:di-cycle]
+    recommended_action: Break the reverse edge (e.g., move assignment cleanup out of projects.memberships or invert through a service interface).
+  - id: issue:rate-limiting-absent
+    name: API rate limiting absent
+    kind: security_gap
+    severity: high
+    status: open
+    summary: No rate limiting, throttling, or brute-force protection exists at the API edge for authentication or other endpoints.
+    affected: [component:configurations]
+    evidence: [ev:di-rate-limit]
+    recommended_action: Add rate limiting at the edge or application layer, especially for auth, invitation, and upload endpoints.
+  - id: issue:sampledata-shared-coupling
+    name: Sampledata couples shared base to domains
+    kind: structural_drift
+    severity: low
+    status: open
+    summary: The shared base app's sampledata and management command import every domain, meaning base cannot be used without all domain apps installed.
+    affected: [component:base, component:projects, component:stories, component:workspaces]
+    evidence: [ev:di-sampledata]
+    recommended_action: Move sampledata and the load_sampledata command into a dedicated app or a composition-root-owned module.
+  - id: issue:social-auth-config-ambiguity
+    name: Social auth configuration ambiguity
+    kind: deferred_decision
+    severity: low
+    status: open
+    summary: Social providers can be configured statically via settings or dynamically via the admin SocialApp model, creating two sources of truth for provider configuration.
+    affected: [component:auth]
+    evidence: [ev:di-auth]
+    recommended_action: Choose one configuration path and deprecate the other, documenting the supported flow.
+  - id: issue:stale-tokens-task
+    name: Stale tokens task reference
+    kind: structural_drift
+    severity: low
+    status: open
+    summary: TaskQueueSettings.TASKS_MODULES_PATHS references tokens.tasks but no src/tokens module exists, indicating a stale or removed module.
+    affected: [component:tasksqueue]
+    evidence: [ev:di-tasksqueue]
+    recommended_action: Remove the stale tokens.tasks entry or restore the missing module, and verify the task registry.

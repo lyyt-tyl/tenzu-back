@@ -1,0 +1,433 @@
+schema_version: '1.0'
+artifact: testing_strategy
+artifact_id: repo:testing-strategy
+scope:
+  id: scope:repo
+  kind: repo
+  source: /d/DESKTOP/rjgc/tenzu-back
+  docs_path: /c/Users/落雨天/.pi/agent/workspaces/--d-DESKTOP-rjgc-tenzu-back--/docs/agent/api/repo
+status: current
+evidence_mode: observed
+last_validated: null
+owners:
+  primary: codebase-recon
+  source_of_truth: true
+depends_on:
+  artifacts:
+    - repo:architecture
+    - repo:data-model
+    - repo:invariants
+    - repo:design-issues
+  scopes:
+    - scope:repo
+  contracts: []
+evidence:
+  - id: ev:ts-ci
+    kind: file
+    path: .gitlab-ci.yml
+    symbol: null
+    command: null
+    observation: CI runs pytest with coverage and junit reporting plus a makemigrations --check job against a Postgres service.
+    confidence: high
+  - id: ev:ts-coveragerc
+    kind: file
+    path: src/.coveragerc
+    symbol: null
+    command: null
+    observation: Coverage uses branch coverage, omits tests/*, and reports missing lines.
+    confidence: high
+  - id: ev:ts-events-helper
+    kind: file
+    path: src/tests/utils/events.py
+    symbol: RecordingEventConsumer
+    command: null
+    observation: Test helper provides a socketless EventConsumer that records sends on an in-memory channel layer.
+    confidence: high
+  - id: ev:ts-factories
+    kind: file
+    path: src/tests/utils/factories
+    symbol: null
+    command: null
+    observation: Domain builders under tests/utils/factories construct users, workspaces, projects, stories, tags, workflows, attachments, comments, notifications, and storage objects.
+    confidence: high
+  - id: ev:ts-integration
+    kind: file
+    path: src/tests/integration/taiga
+    symbol: null
+    command: null
+    observation: Integration tests cover Postgres sequences, OCC repositories, storage repositories, and Redis pubsub/events manager.
+    confidence: high
+  - id: ev:ts-precommit
+    kind: file
+    path: .pre-commit-config.yaml
+    symbol: null
+    command: null
+    observation: Pre-commit runs ruff (import sorting and formatting), trailing whitespace, YAML checks, and license-header insertion on src Python files.
+    confidence: high
+  - id: ev:ts-pytest-ini
+    kind: file
+    path: src/pytest.ini
+    symbol: null
+    command: null
+    observation: pytest uses asyncio auto mode, --reuse-db --create-db, parallel -n logical, and ignores tests/integration and tests/unit by default.
+    confidence: high
+  - id: ev:ts-settings-test
+    kind: file
+    path: src/tests/settings_test.py
+    symbol: null
+    command: null
+    observation: Test settings use MD5 password hashing, filesystem storage, and a dummy social provider for speed and isolation.
+    confidence: high
+  - id: ev:ts-taskfile
+    kind: file
+    path: buildrun/docker/docker-compose/dev-env/Taskfile.yml
+    symbol: null
+    command: null
+    observation: Taskfile provides a pytest task and a reload-all-data task that builds an e2e schema for the frontend E2E suite.
+    confidence: high
+  - id: ev:ts-taskqueue-helper
+    kind: file
+    path: src/tests/utils/taskqueue.py
+    symbol: TestTasksQueueManager
+    command: null
+    observation: Helper runs the Procrastinate worker in-process and inspects queued jobs.
+    confidence: high
+  - id: ev:ts-test-dirs
+    kind: command
+    path: null
+    symbol: null
+    command: find src/tests -name 'test_*.py' | wc -l
+    observation: 130 test files mirror each domain app with test_api, test_services, test_repositories, test_serializers, and test_validators modules.
+    confidence: high
+  - id: ev:ts-testclient
+    kind: file
+    path: src/tests/utils/testclient.py
+    symbol: TextClientAuthMixin
+    command: null
+    observation: Test client wraps Ninja TestAsyncClient with a JWT login mixin for authenticated API calls.
+    confidence: high
+unknowns:
+  - risk-register.yaml (Pass 5) is not present; risk-to-test priorities are derived from design-issues and invariants instead of risk:* records.
+  - Integration and unit test suites are excluded from the default pytest run and their CI execution path is not fully observable from the repo alone.
+  - No load, performance, or soak test harness exists, so performance coverage is an explicit gap rather than an observed capability.
+  - Frontend E2E coverage lives in the separate tenzu-front repository and is out of scope here.
+test_structure:
+  - id: async-mode
+    name: Async-first test mode
+    description: pytest-asyncio runs in auto mode with function-scoped event loops, matching the async Django/Ninja runtime.
+    evidence:
+      - ev:ts-pytest-ini
+  - id: coverage
+    name: Coverage measurement
+    description: pytest-cov collects branch coverage, omits tests/*, and reports missing lines in CI.
+    evidence:
+      - ev:ts-coveragerc
+      - ev:ts-ci
+  - id: domain-tests
+    name: Per-domain test modules
+    description: Each app has mirrored tests (test_api, test_services, test_repositories, test_serializers, test_validators) under src/tests/<app>.
+    evidence:
+      - ev:ts-test-dirs
+  - id: integration-tests
+    name: Integration tests
+    description: src/tests/integration/taiga exercises Postgres sequences, OCC repositories, storage, and Redis pubsub; ignored by the default pytest run.
+    evidence:
+      - ev:ts-integration
+      - ev:ts-pytest-ini
+  - id: lint-format
+    name: Lint and formatting
+    description: Pre-commit enforces ruff import sorting/formatting and license headers on source files.
+    evidence:
+      - ev:ts-precommit
+  - id: migration-check
+    name: Migration drift check
+    description: CI runs makemigrations --check to detect missing migrations.
+    evidence:
+      - ev:ts-ci
+  - id: parallel-db-reuse
+    name: Parallel execution and DB reuse
+    description: pytest-xdist runs tests in parallel with --reuse-db --create-db against a Postgres service.
+    evidence:
+      - ev:ts-pytest-ini
+      - ev:ts-ci
+  - id: test-client
+    name: API test client
+    description: tests/utils/testclient.py wraps Ninja TestAsyncClient with a JWT login mixin for authenticated endpoints.
+    evidence:
+      - ev:ts-testclient
+  - id: test-factories
+    name: Domain test factories
+    description: tests/utils/factories provide builders for all major entities, with a files builder for storage tests.
+    evidence:
+      - ev:ts-factories
+  - id: unit-tests
+    name: Unit tests
+    description: src/tests/unit/taiga covers pure units (auth services, pagination, logging middleware, uuid, emails, event actions); ignored by default.
+    evidence:
+      - ev:ts-pytest-ini
+quality_attribute_coverage:
+  - id: concurrency
+    attribute: Concurrency
+    coverage: Integration tests cover optimistic concurrency repositories and Redis pubsub behavior.
+    gaps:
+      - websocket-collaboration
+    evidence:
+      - ev:ts-integration
+  - id: correctness
+    attribute: Correctness
+    coverage: Strong per-domain unit coverage of services, repositories, serializers, and validators.
+    gaps:
+      - performance-load
+    evidence:
+      - ev:ts-test-dirs
+  - id: data-integrity
+    attribute: Data integrity
+    coverage: Migration drift check plus constraint-backed model tests.
+    gaps:
+      - invariant-regression
+    evidence:
+      - ev:ts-ci
+  - id: interoperability
+    attribute: Interoperability
+    coverage: Taiga import/export integration and unit tests exercise cross-tool data mapping.
+    gaps:
+      - contract-e2e
+    evidence:
+      - ev:ts-integration
+  - id: observability
+    attribute: Observability
+    coverage: Correlation-id middleware and logging behavior are unit tested.
+    gaps: []
+    evidence:
+      - ev:ts-pytest-ini
+  - id: performance
+    attribute: Performance
+    coverage: None observed; no load, soak, or benchmark harness.
+    gaps:
+      - performance-load
+    evidence:
+      - ev:ts-test-dirs
+  - id: reliability
+    attribute: Reliability
+    coverage: Email/task retry and event manager error capture are unit tested via Procrastinate and consumer helpers.
+    gaps:
+      - recovery-drills
+    evidence:
+      - ev:ts-taskqueue-helper
+      - ev:ts-events-helper
+  - id: security
+    attribute: Security
+    coverage: Permission checks, auth flows, and JWT rotation are tested per domain.
+    gaps:
+      - security-scanning
+      - rate-limit-tests
+    evidence:
+      - ev:ts-testclient
+coverage_gaps:
+  - id: contract-e2e
+    name: API and WebSocket contract tests
+    description: No contract tests validate the REST/WebSocket surface against the frontend; frontend E2E is external.
+    affected:
+      - component:configurations
+      - component:events
+  - id: invariant-regression
+    name: Invariant regression suite
+    description: DB constraints and sequences are not systematically asserted; most invariants are validated indirectly.
+    affected:
+      - component:base
+      - component:projects
+      - component:stories
+  - id: performance-load
+    name: Performance and load tests
+    description: No load, soak, or benchmark tests exist to validate latency or throughput expectations.
+    affected:
+      - component:configurations
+  - id: rate-limit-tests
+    name: Rate limiting and brute-force tests
+    description: No rate limiting exists, so no tests cover throttling or brute-force protection.
+    affected:
+      - component:configurations
+      - component:auth
+  - id: recovery-drills
+    name: Recovery and failover drills
+    description: No restore, failover, or disaster recovery drills are defined or automated.
+    affected:
+      - component:configurations
+  - id: security-scanning
+    name: Security scanning
+    description: No SAST, DAST, secret scanning, or dependency vulnerability scanning is present in CI.
+    affected:
+      - component:configurations
+  - id: websocket-collaboration
+    name: WebSocket collaboration coverage
+    description: Only three event test files exist; the Yjs CollaborationConsumer persistence path is largely untested.
+    affected:
+      - component:events
+      - component:stories
+risk_to_test_priorities:
+  - id: event-after-commit-tests
+    risk_ref: invariant:event-after-commit
+    source: invariant
+    validation: Assert domain events are published only after transaction commit, not during the transaction.
+    evidence:
+      - ev:ts-testclient
+  - id: import-export-roundtrip-tests
+    risk_ref: component:import-export
+    source: component
+    validation: Round-trip Tenzu/Taiga/Trello imports and exports with malformed and boundary data.
+    evidence:
+      - ev:ts-integration
+  - id: jwt-rotation-tests
+    risk_ref: invariant:jwt-rotate-blacklist
+    source: invariant
+    validation: Verify refresh rotation blacklists the previous token and rejects replayed tokens.
+    evidence:
+      - ev:ts-testclient
+  - id: ldap-conflict-tests
+    risk_ref: issue:ldap-lax-account-takeover
+    source: design-issue
+    validation: Add LDAP lax-mode username-conflict tests proving no account takeover is possible.
+    evidence:
+      - ev:ts-test-dirs
+  - id: occ-concurrency-tests
+    risk_ref: invariant:story-occ
+    source: invariant
+    validation: Assert concurrent story updates with stale versions fail and do not overwrite protected attributes.
+    evidence:
+      - ev:ts-integration
+  - id: owner-delete-guard-tests
+    risk_ref: invariant:only-owner-delete-guard
+    source: invariant
+    validation: Verify user deletion is rejected when the user is the last owner of a shared workspace/project.
+    evidence:
+      - ev:ts-factories
+  - id: projects-stories-boundary-tests
+    risk_ref: issue:projects-stories-cycle
+    source: design-issue
+    validation: Add an import-linter architecture test that fails on projects-to-stories reverse imports.
+    evidence:
+      - ev:ts-test-dirs
+  - id: rate-limit-tests
+    risk_ref: issue:rate-limiting-absent
+    source: design-issue
+    validation: Once rate limiting exists, add brute-force and throttling tests for auth, invitation, and upload endpoints.
+    evidence:
+      - ev:ts-testclient
+  - id: stale-config-regression-tests
+    risk_ref: issue:stale-tokens-task
+    source: design-issue
+    validation: Add a config test that fails when TASKS_MODULES_PATHS references non-existent modules.
+    evidence:
+      - ev:ts-pytest-ini
+  - id: storage-retention-cron-tests
+    risk_ref: invariant:storage-retention
+    source: invariant
+    validation: Assert deleted storage objects, read notifications, and expired TUS uploads are purged by their cron tasks.
+    evidence:
+      - ev:ts-taskqueue-helper
+known_blockers:
+  - id: external-frontend-e2e
+    blocker: Frontend E2E is owned by tenzu-front
+    impact: Full-stack regression coverage is split across repositories.
+    recommendation: Add cross-repo contract or smoke tests for critical user journeys.
+  - id: integration-unit-excluded
+    blocker: Integration and unit suites are ignored by default
+    impact: These tests are not exercised by the default pytest command.
+    recommendation: Run them explicitly in CI and document the invocation.
+    evidence:
+      - ev:ts-pytest-ini
+  - id: no-architecture-test
+    blocker: Dependency rules are not enforced by tooling
+    impact: Layering violations can regress unnoticed.
+    recommendation: Introduce import-linter or an architecture test covering the recorded rules.
+    evidence:
+      - ev:ts-precommit
+  - id: postgres-redis-dependency
+    blocker: Tests require Postgres and Redis
+    impact: Local and CI test runs depend on external services.
+    recommendation: Keep the compose Postgres/Redis fixtures aligned with CI services.
+    evidence:
+      - ev:ts-ci
+  - id: risk-register-absent
+    blocker: risk-register.yaml not yet produced
+    impact: Risk-to-test priorities are inferred from design-issues and invariants rather than risk:* records.
+    recommendation: Run Pass 5 and reconcile this artifact.
+operability_checks:
+  - id: compilemessages
+    name: Translation compilation
+    description: CI compiles translations before tests.
+    evidence:
+      - ev:ts-ci
+  - id: correlation-id
+    name: Correlation-id propagation
+    description: Middleware tests confirm request correlation IDs are generated or forwarded and echoed.
+    evidence:
+      - ev:ts-pytest-ini
+  - id: coverage-report
+    name: Coverage and junit artifacts
+    description: CI emits coverage and junit reports as pipeline artifacts.
+    evidence:
+      - ev:ts-ci
+  - id: healthcheck
+    name: Healthcheck endpoint
+    description: The /api/v1/healthcheck endpoint is available for liveness probes.
+    evidence:
+      - ev:ts-test-dirs
+  - id: migration-check
+    name: Migration drift check
+    description: makemigrations --check gates the pipeline on missing migrations.
+    evidence:
+      - ev:ts-ci
+  - id: redis-pubsub
+    name: Redis pubsub integration
+    description: Integration tests exercise the Redis pubsub backend and events manager.
+    evidence:
+      - ev:ts-integration
+  - id: taskqueue-smoke
+    name: Task queue smoke
+    description: TestTasksQueueManager runs the Procrastinate worker in-process and inspects jobs.
+    evidence:
+      - ev:ts-taskqueue-helper
+test_plans:
+  - id: testplan:event-after-commit
+    objective: Prove side-effect events are emitted only after commit.
+    layer: unit
+    related_refs:
+      - invariant:event-after-commit
+      - component:events
+  - id: testplan:import-export-roundtrip
+    objective: Round-trip import/export across Tenzu, Taiga, and Trello with boundary inputs.
+    layer: integration
+    related_refs:
+      - component:import-export
+      - entity:project-importation
+  - id: testplan:jwt-rotation-blacklist
+    objective: Confirm refresh rotation blacklists prior tokens.
+    layer: unit
+    related_refs:
+      - invariant:jwt-rotate-blacklist
+      - component:ninja-jwt
+  - id: testplan:occ-concurrency
+    objective: Assert stale-version story updates are rejected.
+    layer: integration
+    related_refs:
+      - invariant:story-occ
+      - entity:story
+  - id: testplan:owner-delete-guard
+    objective: Verify last-owner deletion is blocked for shared workspaces and projects.
+    layer: unit
+    related_refs:
+      - invariant:only-owner-delete-guard
+      - component:users
+  - id: testplan:shared-layer-boundary
+    objective: Enforce shared-layer isolation from domain imports.
+    layer: architecture
+    related_refs:
+      - issue:sampledata-shared-coupling
+      - issue:memberships-ownership-ambiguous
+  - id: testplan:storage-retention-cron
+    objective: Validate cron purges for storage objects, notifications, and TUS uploads.
+    layer: unit
+    related_refs:
+      - invariant:storage-retention
+      - component:tasksqueue

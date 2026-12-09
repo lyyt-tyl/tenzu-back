@@ -1,0 +1,521 @@
+schema_version: "1.0"
+artifact: architecture
+artifact_id: repo:architecture
+scope:
+  id: scope:repo
+  kind: repo
+  source: /d/DESKTOP/rjgc/tenzu-back
+  docs_path: /c/Users/落雨天/.pi/agent/workspaces/--d-DESKTOP-rjgc-tenzu-back--/docs/agent/api/repo
+status: current
+evidence_mode: observed
+last_validated: null
+owners:
+  primary: codebase-recon
+  source_of_truth: true
+depends_on:
+  artifacts:
+    - repo:repo-inventory
+    - repo:project-intent
+    - repo:validation-baseline
+  scopes:
+    - scope:repo
+  contracts: []
+evidence:
+  - id: ev:api
+    kind: file
+    path: src/configurations/api.py
+    symbol: api
+    command: null
+    observation: NinjaAPI instance with ORJSON parser/renderer, AsyncJWTAuth, centralized exception handlers, and a healthcheck router; all domain routers are registered here.
+    confidence: high
+  - id: ev:asgi
+    kind: file
+    path: src/configurations/asgi.py
+    symbol: application
+    command: null
+    observation: ProtocolTypeRouter routes http to the Django ASGI app and websocket to AllowedHostsOriginValidator(URLRouter(websocket_urlpatterns)).
+    confidence: high
+  - id: ev:async-func
+    kind: file
+    path: src/commons/utils/async_func.py
+    symbol: transaction_atomic_async
+    command: null
+    observation: "Shared async transaction helpers: transaction_atomic_async and transaction_on_commit_async used by services to emit events only after commit."
+    confidence: high
+  - id: ev:base-occ
+    kind: file
+    path: src/base/occ/repositories.py
+    symbol: update
+    command: null
+    observation: "Optimistic concurrency control: version is incremented via F('version')+1; protected attributes require a matching current_version."
+    confidence: high
+  - id: ev:caddy
+    kind: file
+    path: buildrun/docker/caddy/Caddyfile
+    symbol: null
+    command: null
+    observation: Caddy terminates TLS (Let's Encrypt DNS challenge) and reverse-proxies /api, /static, /_allauth, /admin, /martor, /events, /collaboration to the backend; frontend dev server to host.docker.internal:4200.
+    confidence: high
+  - id: ev:ci
+    kind: file
+    path: .gitlab-ci.yml
+    symbol: null
+    command: null
+    observation: GitLab CI builds production/dev images, runs pytest with coverage and migration check, deploys via ArgoCD to a demo env, and mirrors to GitHub.
+    confidence: high
+  - id: ev:conf
+    kind: file
+    path: src/configurations/conf/__init__.py
+    symbol: Settings
+    command: null
+    observation: pydantic-settings Settings with TENZU_ env prefix and __ nested delimiter; sub-settings for email, events, images, logs, notifications, storage, tasksqueue, tokens, account, LDAP.
+    confidence: high
+  - id: ev:conf-auth
+    kind: file
+    path: src/configurations/conf/auth.py
+    symbol: LDAPActivation
+    command: null
+    observation: LDAP activation modes (no/strict/lax), JWT token settings, and social account settings; strict mode prevents new user creation, lax mode warns about account takeover.
+    confidence: high
+  - id: ev:conf-events
+    kind: file
+    path: src/configurations/conf/events.py
+    symbol: PubSubBackendChoices
+    command: null
+    observation: Pub/sub backend choices are in-memory or Redis; debounce save delay is configurable (default 2s).
+    confidence: high
+  - id: ev:docker
+    kind: file
+    path: buildrun/docker/tenzu/Dockerfile
+    symbol: null
+    command: null
+    observation: Multi-stage image on python:3.14-slim-trixie using uv for deps and node for scripts; runs as non-root default-user; production target runs compilemessages and collectstatic.
+    confidence: high
+  - id: ev:docker-compose
+    kind: file
+    path: buildrun/docker/docker-compose/dev-env/docker-compose.yml
+    symbol: null
+    command: null
+    observation: "Dev env services: tenzu-back (runserver), tenzu-worker (procrastinate worker), tenzu-db (postgres 17), tenzu-redis (7.2), caddy, tenzu-minio (S3-compatible), optional tenzu-ldap."
+    confidence: high
+  - id: ev:emails-tasks
+    kind: file
+    path: src/emails/tasks.py
+    symbol: send_email
+    command: null
+    observation: Procrastinate task send_email with RetryStrategy (max_attempts, exponential_wait, retry on EmailSMTPError).
+    confidence: high
+  - id: ev:events-actions
+    kind: file
+    path: src/events/actions.py
+    symbol: ActionList
+    command: null
+    observation: WebSocket command actions (signin/signout/ping, subscribe/unsubscribe to project/workspace channels) with JWT channel_login and permission checks.
+    confidence: high
+  - id: ev:events-consumer
+    kind: file
+    path: src/events/consumers.py
+    symbol: EventConsumer
+    command: null
+    observation: EventConsumer manages channel group subscriptions; CollaborationConsumer (YjsConsumer) synchronizes a CRDT doc and performs debounced/forced DB saves.
+    confidence: high
+  - id: ev:events-manager
+    kind: file
+    path: src/events/event_manager.py
+    symbol: EventsManager
+    command: null
+    observation: Publishes to system/user/project/workspace channels via channel_layer.group_send; captures Redis auth/connection errors to Sentry.
+    confidence: high
+  - id: ev:events-middleware
+    kind: file
+    path: src/events/middlewares.py
+    symbol: AsyncCorrelationIdMiddleware
+    command: null
+    observation: Reads or generates a correlation-id per request and attaches it to the response; registered in MIDDLEWARE.
+    confidence: high
+  - id: ev:events-routing
+    kind: file
+    path: src/events/routing.py
+    symbol: websocket_urlpatterns
+    command: null
+    observation: "WebSocket routes: events/ to EventConsumer and collaboration/<project_id>/<story_ref> to CollaborationConsumer."
+    confidence: high
+  - id: ev:notifications-tasks
+    kind: file
+    path: src/notifications/tasks.py
+    symbol: clean_read_notifications
+    command: null
+    observation: Procrastinate periodic cron task deletes read notifications; task modules are registered via TASKS_MODULES_PATHS (storage, emails, notifications, projects, users).
+    confidence: high
+  - id: ev:projects-api
+    kind: file
+    path: src/projects/projects/api/__init__.py
+    symbol: projects_router
+    command: null
+    observation: "Async Ninja Router endpoints follow a consistent pattern: resolve object or 404, check permissions, then delegate to services with typed schemas."
+    confidence: high
+  - id: ev:projects-services
+    kind: file
+    path: src/projects/projects/services/__init__.py
+    symbol: create_project
+    command: null
+    observation: Services orchestrate repositories, wrap mutations in transactions, and emit domain events after commit via transaction_on_commit_async.
+    confidence: high
+  - id: ev:requirements
+    kind: file
+    path: buildrun/docker/tenzu/requirements/commons.in
+    symbol: null
+    command: null
+    observation: Dependencies include channels[daphne], channels_redis, redis, django-ninja, pydantic, procrastinate[django], django-allauth, django-auth-ldap, django-storages[s3], sentry-sdk, pycrdt-websocket, uvicorn/gunicorn/granian.
+    confidence: high
+  - id: ev:security
+    kind: file
+    path: SECURITY.md
+    symbol: null
+    command: null
+    observation: Security disclosure policy via GitHub advisories/email; defines security issues in terms of unauthorized access or disabling functionality.
+    confidence: high
+  - id: ev:settings
+    kind: file
+    path: src/configurations/settings.py
+    symbol: null
+    command: null
+    observation: Postgres DB, Redis channel layer, JWT (HS512, rotate+blacklist), Argon2 first password hasher, secure session/CSRF cookies, CORS allowlist, Sentry init, martor HTML tag allowlist.
+    confidence: high
+  - id: ev:storage
+    kind: file
+    path: src/commons/storage/api/__init__.py
+    symbol: storage_router
+    command: null
+    observation: TUS resumable upload endpoints (HEAD/PATCH/POST) with permission checks and Redis locking; S3 or filesystem backend via django-storages.
+    confidence: high
+  - id: ev:urls
+    kind: file
+    path: src/configurations/urls.py
+    symbol: urlpatterns
+    command: null
+    observation: Routes api/v1 to the NinjaAPI, plus _allauth/accounts, admin/, and martor/.
+    confidence: high
+unknowns:
+  - Pass 1 artifacts (repo-inventory.yaml, project-intent.yaml, validation-baseline.yaml) are not present under the resolved docs root; this architecture was reconstructed directly from source and config.
+  - No explicit availability target or SLO is defined in code or docs.
+  - Metrics export (e.g., Prometheus) is not configured in the repo; observability currently relies on structured logs, correlation IDs, and Sentry.
+  - Alerting configuration is not present in the repo and is assumed to be handled operationally outside the codebase.
+  - Rate limiting or brute-force protection at the API edge is not evident in code/config.
+  - Backup/failover strategy for Postgres, Redis, and object storage is not specified in the repo.
+  - tokens.tasks is referenced by TASKS_MODULES_PATHS but no src/tokens module exists; likely a stale config reference.
+architecture:
+  style: Modular monolith (Django) with an async REST API (Django Ninja), a WebSocket real-time layer (Django Channels + Redis pub/sub), CRDT-based collaborative editing (Yjs/pycrdt), and a Postgres-backed background task queue (Procrastinate).
+  style_rationale: A single Django deployable keeps operations simple for a small team while the shared workspace/project/story domain benefits from direct model relationships. Django Ninja provides async views, pydantic validation, and OpenAPI docs. Django Channels supplies WebSocket support for real-time event delivery and Yjs collaboration over the same ASGI server. Procrastinate uses the existing Postgres database, avoiding an extra broker.
+  alternatives_considered:
+    - alternative: Microservices
+      reasoning: Separate deployables per domain (workspaces, projects, stories) would isolate scaling and ownership.
+      tradeoff: Rejected because of increased operational overhead and the tight cross-domain relationships in the current data model.
+    - alternative: Django REST Framework
+      reasoning: More mature ecosystem for REST APIs.
+      tradeoff: Rejected in favor of Django Ninja for first-class async and pydantic schema typing.
+    - alternative: Dedicated message broker (RabbitMQ/Kafka)
+      reasoning: Durable, replayable event delivery for background work.
+      tradeoff: Rejected for now; Redis pub/sub (events) and Postgres-backed Procrastinate (tasks) reduce infrastructure surface at the cost of durability/replay.
+    - alternative: GraphQL
+      reasoning: Flexible client-driven queries.
+      tradeoff: Rejected in favor of simpler, well-typed REST endpoints with OpenAPI generation.
+  boundaries:
+    - name: http_api
+      type: external
+      mechanism: NinjaAPI under /api/v1 with JWT bearer auth (AsyncJWTAuth) and pydantic request/response schemas.
+      notes: All domain operations enter through this boundary; unauthenticated routes are explicitly opt-out.
+    - name: websocket
+      type: external
+      mechanism: /events for channel subscription/actions and /collaboration/<project>/<story> for Yjs sync; token and permission checks on connect/subscribe.
+      notes: Origin-validated at the ASGI router via AllowedHostsOriginValidator.
+    - name: task_queue
+      type: internal
+      mechanism: Procrastinate workers poll the Postgres job table; modules registered via TASKS_MODULES_PATHS.
+      notes: Used for email sending and periodic cleanup (notifications, storage, TUS uploads, expired users/tokens).
+    - name: storage
+      type: external
+      mechanism: django-storages with filesystem or S3-compatible backend; resumable uploads via the TUS protocol.
+      notes: Media and static files are mounted/shared with Caddy in the dev compose layout.
+    - name: email
+      type: external
+      mechanism: SMTP or file backend selected via settings; rendered from MJML-compiled templates.
+      notes: Sending is asynchronous through a Procrastinate task with retries.
+    - name: external_auth
+      type: external
+      mechanism: django-allauth headless for social/saml/openid providers and django-auth-ldap for LDAP (no/strict/lax modes).
+      notes: Local accounts use Django's auth with Argon2 hashing and JWT session tokens.
+    - name: frontend
+      type: external
+      mechanism: Separate Tenzu frontend repository consumes the REST API and WebSocket endpoints.
+      notes: CORS and CSRF trusted origins are derived from BACKEND_URL, FRONTEND_URL, and EXTRA_CORS.
+    - name: database
+      type: external
+      mechanism: PostgreSQL 17 as the single system of record for ORM models and the Procrastinate job table.
+      notes: Accessed only through Django ORM models and repositories.
+    - name: pubsub
+      type: internal
+      mechanism: Django Channels channel layer backed by Redis (in-memory fallback) for event fan-out.
+      notes: Event delivery is fire-and-forget; publish failures are captured by Sentry.
+  reliability_expectations:
+    availability_target: null
+    degradation_strategy: Real-time event delivery degrades to best-effort on Redis errors (captured by Sentry) while REST and persistence remain unaffected; in-memory channel layer is a dev fallback.
+    recovery_strategy: Background tasks use retries with exponential backoff (email, import/export); Procrastinate workers restart via unless-stopped in compose.
+    backup_or_failover: null
+  observability_expectations:
+    logs: Structured logging via python-json-logger with per-logger levels and stream/rich handlers; correlation-id middleware links logs to a request.
+    metrics: null
+    traces: Sentry SDK initialized with traces_sample_rate=1.0 and exception capture; correlation IDs are available but no distributed tracing backend is configured.
+    alerts: null
+  security_assumptions:
+    - JWT access/refresh tokens (HS512 default) with rotation and blacklist after rotation.
+    - Argon2 is the preferred password hasher with PBKDF2/BCrypt/Scrypt fallbacks.
+    - Session and CSRF cookies are marked secure; HTTPS assumed behind Caddy with HSTS-eligible TLS.
+    - ALLOWED_HOSTS and CSRF/CORS origins are derived from BACKEND_URL, FRONTEND_URL, EXTRA_CORS, and POD_IP.
+    - All mutating and read endpoints check object-level permissions through the permissions framework; WebSocket subscriptions re-check permissions.
+    - LDAP integration is optional and mode-gated (no/strict/lax); the lax mode documents an account-takeover risk.
+    - Martor content is constrained by ALLOWED_HTML_TAGS and ALLOWED_URL_SCHEMES allowlists.
+    - Secret key, token signing key, DB credentials, S3 credentials, and email credentials are injected via environment.
+  deployment_shape:
+    runtime: ASGI (Daphne) with WSGI fallback and multiple server options (uvicorn, gunicorn, granian).
+    containers: Multi-stage Docker image (python:3.14-slim-trixie) built with uv and Node; non-root user.
+    edge: Caddy reverse proxy terminates TLS and routes API, websocket, admin, and static/media paths.
+    services: PostgreSQL, Redis, S3-compatible object storage (MinIO in dev), Procrastinate worker, optional LDAP.
+    orchestration: Kubernetes deployment via GitLab CI + ArgoCD (demo env); docker-compose for local dev.
+  operating_model:
+    dev: docker-compose with runserver, worker, postgres, redis, caddy, minio; Taskfile-driven tasks.
+    ci: GitLab CI stages build/test/release/build-deploy/mirror/merge; pytest with coverage and migration checks.
+    deploy: build-deploy component builds production-image and ArgoCD updates image tag per environment.
+    maintenance: Cron/periodic tasks clean expired users, tokens, read notifications, deleted storage objects, and TUS uploads.
+components:
+  - id: component:attachments
+    name: attachments
+    layer: domain
+    path: src/attachments
+    responsibility: Core attachment domain models, services, repositories, and signals; reusable outside the stories context.
+    evidence: [ev:settings]
+  - id: component:auth
+    name: auth
+    layer: integration
+    path: src/auth
+    responsibility: "Authentication backends and adapters: email/username backend, LDAP backend, and allauth headless account adapters."
+    evidence: [ev:conf-auth, ev:settings]
+  - id: component:base
+    name: base
+    layer: shared
+    path: src/base
+    responsibility: Shared DB model mixins/fields, optimistic concurrency repository, base serializers, service exceptions, pagination, and sample data.
+    evidence: [ev:base-occ]
+  - id: component:comments
+    name: comments
+    layer: domain
+    path: src/comments
+    responsibility: Core comment domain models, services, repositories, and serializers.
+    evidence: [ev:settings]
+  - id: component:commons
+    name: commons
+    layer: shared
+    path: src/commons
+    responsibility: "Shared utilities: ORJSON parser/renderer, exceptions, validators, i18n, TUS storage, async transaction helpers, and frontend URL constants."
+    evidence: [ev:async-func, ev:storage]
+  - id: component:configurations
+    name: configurations
+    layer: config
+    path: src/configurations
+    responsibility: Django settings (pydantic-settings), URL routing, ASGI/WSGI entrypoints, and the NinjaAPI assembly.
+    evidence: [ev:api, ev:asgi, ev:conf, ev:settings, ev:urls]
+  - id: component:emails
+    name: emails
+    layer: integration
+    path: src/emails
+    responsibility: Email rendering, sending, and Procrastinate tasks with retry.
+    evidence: [ev:emails-tasks]
+  - id: component:events
+    name: events
+    layer: shared
+    path: src/events
+    responsibility: WebSocket consumers, channel naming, pub/sub manager, action handling, and correlation-id middleware.
+    evidence: [ev:asgi, ev:events-actions, ev:events-consumer, ev:events-manager, ev:events-middleware, ev:events-routing]
+  - id: component:feeds
+    name: feeds
+    layer: domain
+    path: src/feeds
+    responsibility: Activity feed items.
+    evidence: [ev:api]
+  - id: component:import-export
+    name: import_export
+    layer: integration
+    path: src/import_export
+    responsibility: Project import/export, including TUS upload, JSON processing, notifications, and events.
+    evidence: [ev:storage]
+  - id: component:memberships
+    name: memberships
+    layer: domain
+    path: src/memberships
+    responsibility: Shared membership library (choices, base models, repositories, permissions, tokens) used by project and workspace memberships.
+    evidence: [ev:projects-api]
+  - id: component:mjml
+    name: mjml
+    layer: integration
+    path: src/mjml
+    responsibility: MJML source templates compiled into the emails app templates.
+    evidence: [ev:settings]
+  - id: component:ninja-jwt
+    name: ninja_jwt
+    layer: shared
+    path: src/ninja_jwt
+    responsibility: JWT authentication library (vendored) with token blacklist and Ninja integration.
+    evidence: [ev:api, ev:settings]
+  - id: component:notifications
+    name: notifications
+    layer: integration
+    path: src/notifications
+    responsibility: In-app notifications and periodic cleanup task.
+    evidence: [ev:notifications-tasks]
+  - id: component:permissions
+    name: permissions
+    layer: shared
+    path: src/permissions
+    responsibility: Object-level permission checking framework used by API and WebSocket layers.
+    evidence: [ev:events-actions, ev:projects-api]
+  - id: component:projects
+    name: projects
+    layer: domain
+    path: src/projects
+    responsibility: Project domain (projects, memberships, invitations) with API routers, services, repositories, events, and tasks.
+    evidence: [ev:projects-api, ev:projects-services]
+  - id: component:stories
+    name: stories
+    layer: domain
+    path: src/stories
+    responsibility: Story/ticket domain (stories, assignments, attachments, comments, tags) with CRDT description persistence and collaboration permissions.
+    evidence: [ev:events-consumer]
+  - id: component:system
+    name: system
+    layer: shared
+    path: src/system
+    responsibility: System endpoints such as available languages.
+    evidence: [ev:api]
+  - id: component:tasksqueue
+    name: tasksqueue
+    layer: shared
+    path: src/tasksqueue
+    responsibility: Procrastinate task queue settings and worker middleware.
+    evidence: [ev:notifications-tasks, ev:settings]
+  - id: component:users
+    name: users
+    layer: domain
+    path: src/users
+    responsibility: User model, tokens, tasks, and user management endpoints.
+    evidence: [ev:settings]
+  - id: component:workflows
+    name: workflows
+    layer: domain
+    path: src/workflows
+    responsibility: Kanban workflow and workflow status definitions.
+    evidence: [ev:api]
+  - id: component:workspaces
+    name: workspaces
+    layer: domain
+    path: src/workspaces
+    responsibility: Workspace domain (workspaces, memberships, invitations).
+    evidence: [ev:api]
+dependency_direction:
+  summary: Inward dependency from API routers to application services to repositories to ORM models; side effects flow outward to Redis pub/sub, the task queue, storage, and email.
+  layers:
+    - api
+    - services
+    - repositories
+    - models
+  forbidden:
+    - models -> services
+    - repositories -> api
+    - domain modules -> concrete external clients (use adapters/backends)
+execution_flows:
+  - id: flow:http-request
+    name: REST request lifecycle
+    order: 1
+    entry: /api/v1/*
+    steps:
+      - Caddy terminates TLS and reverse-proxies to the ASGI app.
+      - Django middleware applies security, CORS, correlation-id, and authentication.
+      - NinjaAPI routes to a domain router and validates request schema.
+      - Endpoint resolves the target object or raises 404, then checks object-level permissions.
+      - Service orchestrates repository operations inside a transaction.
+      - On commit, domain events are published and response serialization returns via ORJSON.
+    refs: [ev:api, ev:urls, ev:settings, ev:projects-api, ev:projects-services]
+  - id: flow:websocket-event
+    name: Event subscription and delivery
+    order: 2
+    entry: /events/
+    steps:
+      - Client connects to EventConsumer and authenticates with a JWT via signin action.
+      - Client subscribes to user/project/workspace channels after permission checks.
+      - Services publish events after transaction commit via EventsManager.
+      - Redis channel layer fans events out to subscribed consumers.
+    refs: [ev:asgi, ev:events-routing, ev:events-consumer, ev:events-actions, ev:events-manager]
+  - id: flow:collaboration-sync
+    name: CRDT collaborative editing
+    order: 3
+    entry: /collaboration/<project_id>/<story_ref>
+    steps:
+      - Client connects with a token; CollaborationConsumer authenticates and loads the story.
+      - View and modify permissions are checked to decide read-only vs writable.
+      - Yjs document is initialized from Story.description_binary and updates are broadcast per room.
+      - Writes are debounced and persisted to Story.description_binary; disconnect forces a final save.
+    refs: [ev:events-routing, ev:events-consumer, ev:conf-events]
+  - id: flow:background-job
+    name: Task queue execution
+    order: 4
+    entry: procrastinate worker
+    steps:
+      - Services or cron schedules enqueue tasks into the Postgres job table.
+      - Procrastinate worker picks up jobs and runs task modules.
+      - Retries with exponential backoff apply to failing email and import tasks.
+    refs: [ev:emails-tasks, ev:notifications-tasks, ev:docker-compose]
+  - id: flow:tus-upload
+    name: Resumable upload
+    order: 5
+    entry: /api/v1/upload/*
+    steps:
+      - Client creates an upload and streams chunks via TUS PATCH with offset/length headers.
+      - Permission checks and Redis locking guard concurrency.
+      - Completed uploads are finalized to the configured storage backend (filesystem or S3).
+    refs: [ev:storage]
+side_effect_boundaries:
+  - id: se:event-publish
+    name: Domain event publication
+    trigger: Successful service mutation transaction commit.
+    effect: Event fan-out to subscribed clients via Redis pub/sub.
+    mechanism: transaction_on_commit_async + EventsManager.publish.
+    refs: [ev:projects-services, ev:events-manager]
+  - id: se:email-send
+    name: Email dispatch
+    trigger: Domain events that require notifications.
+    effect: SMTP/file-backed email delivery.
+    mechanism: Procrastinate task with retry strategy.
+    refs: [ev:emails-tasks]
+  - id: se:collaboration-save
+    name: CRDT persistence
+    trigger: WebSocket document updates or explicit save command.
+    effect: Story.description_binary updated in the database.
+    mechanism: Debounced async save with forced save on disconnect.
+    refs: [ev:events-consumer]
+  - id: se:storage-cleanup
+    name: Storage garbage collection
+    trigger: Cron schedule.
+    effect: Deleted storage objects and expired TUS uploads removed.
+    mechanism: Procrastinate periodic tasks.
+    refs: [ev:notifications-tasks, ev:storage]
+  - id: se:notification-cleanup
+    name: Read notification deletion
+    trigger: Cron schedule.
+    effect: Old read notifications deleted.
+    mechanism: Procrastinate periodic task.
+    refs: [ev:notifications-tasks]
+  - id: se:import-export
+    name: Project import/export processing
+    trigger: Upload of an import file or export request.
+    effect: Project data imported/exported with notifications and events.
+    mechanism: TUS upload plus service/task orchestration.
+    refs: [ev:storage]
