@@ -43,7 +43,7 @@ def get_new_project_reference_id(project_id: UUID) -> int:
 
 def get_multiple_new_project_reference_ids(
     project_id: UUID, quantity: int
-) -> Generator[int]:
+) -> Generator[int, None, None]:
     seqname = get_project_references_seqname(project_id)
     try:
         return seq.next_values(seqname, quantity)

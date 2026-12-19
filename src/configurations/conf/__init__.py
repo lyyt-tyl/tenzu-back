@@ -23,6 +23,8 @@ from importlib import import_module
 from pathlib import Path
 from typing import Any
 
+from dotenv import load_dotenv
+
 from pydantic import (
     AliasChoices,
     AnyHttpUrl,
@@ -44,7 +46,9 @@ from configurations.conf.logs import LogsSettings
 from configurations.conf.notifications import NotificationsSettings
 from configurations.conf.storage import StorageSettings
 from configurations.conf.tasksqueue import TaskQueueSettings
-from configurations.utils import MEGABYTE, remove_ending_slash
+from configurations.utils import BASE_DIR, MEGABYTE, remove_ending_slash
+
+load_dotenv(BASE_DIR.parent / "secrets.env")
 
 _DEFAULT_BACKEND_URL = AnyHttpUrl.build(scheme="http", host="localhost", port=8000)
 _DEFAULT_FRONTEND_URL = AnyHttpUrl.build(scheme="http", host="localhost", port=4200)

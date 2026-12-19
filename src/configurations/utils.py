@@ -31,7 +31,7 @@ GIGABYTE = MEGABYTE * KILOBYTE
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-def restrict_admin_registry(site: AdminSite, keep_labels: Iterable[str]) -> list[str]:
+def restrict_admin_registry(site: "AdminSite", keep_labels: Iterable[str]) -> list[str]:
     keep = set(keep_labels)
     unregistered: list[str] = []
     for model in list(site._registry):
