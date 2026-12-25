@@ -5,7 +5,7 @@ scope:
   id: scope:repo
   kind: repo
   source: /home/lyt/tenzu-back
-  docs_path: /c/Users/落雨天/.pi/agent/workspaces/--d-DESKTOP-rjgc-tenzu-back--/docs/agent/api/repo
+  docs_path: docs/agent/api/repo
 status: current
 evidence_mode: observed
 last_validated: null
