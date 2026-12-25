@@ -97,6 +97,13 @@ evidence:
     command: null
     observation: workspaces.workspaces.serializers imports projects.projects.serializers.nested across serializer layers.
     confidence: high
+  - id: ev:dep-users-serializers
+    kind: file
+    path: src/users/serializers/__init__.py
+    symbol: null
+    command: null
+    observation: users.serializers imports ProjectNestedSerializer/ProjectLinkNestedSerializer and WorkspaceNestedSerializer plus their invitation nested serializers across serializer boundaries.
+    confidence: high
 unknowns:
   - The dependency matrix is derived from static import scanning of top-level app directories; dynamic imports and runtime wiring are not fully enumerated.
   - No automated dependency-lint tool (e.g., import-linter) or architecture test enforces these rules; they are conventions only.
@@ -250,6 +257,13 @@ violations:
     description: workspaces.workspaces.serializers imports projects.projects.serializers.nested across serializer boundaries.
     location: [src/workspaces/workspaces/serializers/__init__.py]
     evidence: [ev:dep-workspaces-serializers]
+  - id: violation-users-serializers-imports-projects-workspaces
+    rule: rule-api-to-services
+    from: layer-api
+    to: layer-api
+    description: users.serializers imports projects and workspaces nested serializers across domain serializer boundaries to compose VerificationInfoSerializer and UserDeleteInfoSerializer.
+    location: [src/users/serializers/__init__.py]
+    evidence: [ev:dep-users-serializers]
 coupling_hotspots:
   - id: hotspot-configurations-composition-root
     name: Configurations composition root

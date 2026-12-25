@@ -98,6 +98,13 @@ evidence:
     command: null
     observation: TASKS_MODULES_PATHS references tokens.tasks but no src/tokens module exists.
     confidence: high
+  - id: ev:di-users-serializers
+    kind: file
+    path: src/users/serializers/__init__.py
+    symbol: UserSerializer
+    command: null
+    observation: UserSerializer, UserSearchSerializer, VerificationInfoSerializer, and UserDeleteInfoSerializer are declared inline in one module, while UserNestedSerializer lives in nested.py and endpoint response schemas live in users.api.
+    confidence: high
 unknowns:
   - Severity and recommended actions are assessments based on static observation; they have not been confirmed with maintainers.
   - The absence of rate limiting and metrics is inferred from static search and could be provided at the infrastructure layer outside the repo.
@@ -211,3 +218,12 @@ issues:
     affected: [component:tasksqueue]
     evidence: [ev:di-tasksqueue]
     recommended_action: Remove the stale tokens.tasks entry or restore the missing module, and verify the task registry.
+  - id: issue:user-serialization-scatter
+    name: User/auth serialization schemas scattered and contract under-specified
+    kind: structural_drift
+    severity: medium
+    status: open
+    summary: User and auth response schemas are spread across src/users/serializers/__init__.py, src/users/serializers/nested.py, and src/users/api/__init__.py, while contract:user-serialization only enumerates the core user object fields and omits UserSearchSerializer, VerificationInfoSerializer, UserDeleteInfoSerializer, TokenObtainPairOutputSchema, and per-endpoint envelope details.
+    affected: [component:users, component:auth, component:base]
+    evidence: [ev:di-users-serializers]
+    recommended_action: Enumerate every user/auth response schema field-by-field in contract:user-serialization and align serializers with it; see adr:user-serialization-contract-convergence.

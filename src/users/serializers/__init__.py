@@ -25,14 +25,14 @@ from projects.projects.serializers.nested import (
     ProjectLinkNestedSerializer,
     ProjectNestedSerializer,
 )
-from users.serializers.nested import UserNestedSerializer
+from users.serializers.nested import UserNestedSerializer, UserOutputSchema
 from workspaces.invitations.serializers.nested import (
     WorkspaceInvitationNestedSerializer,
 )
 from workspaces.workspaces.serializers.nested import WorkspaceNestedSerializer
 
 
-class UserSerializer(UserNestedSerializer):
+class UserSerializer(UserOutputSchema):
     lang: constr(to_lower=True)
 
 
