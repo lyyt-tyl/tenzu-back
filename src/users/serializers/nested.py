@@ -17,14 +17,46 @@
 #
 # You can contact BIRU at ask@biru.sh
 
-from pydantic import EmailStr
+from pydantic import EmailStr, model_serializer
 
 from base.serializers import UUIDB64, BaseSchema
 
+# contract:user-serialization canonical output whitelist (camelCase names)
+USER_OUTPUT_WHITELIST = frozenset(
+    {"id", "username", "fullName", "color", "email", "lang"}
+)
+# Credential fields that must never appear in serialized user output.
+FORBIDDEN_USER_OUTPUT_FIELDS = frozenset(
+    {"password", "passwordHash", "hashedPassword", "password_hash", "hashed_password"}
+)
 
-class UserNestedSerializer(BaseSchema):
+
+class UserOutputSchema(BaseSchema):
+    """Canonical user serialization schema (contract:user-serialization).
+
+    Declares the shared whitelist fields and rejects credential fields in
+    serialized user output. ``UserSerializer`` adds ``lang`` to complete the
+    whitelist; ``UserNestedSerializer`` intentionally omits ``lang``.
+    """
+
     id: UUIDB64
     username: str
     full_name: str
     color: int
     email: EmailStr
+
+    @model_serializer(mode="wrap")
+    def _reject_credential_fields(self, handler, info):
+        result = handler(self)
+        if isinstance(result, dict):
+            leaked = FORBIDDEN_USER_OUTPUT_FIELDS & set(result)
+            if leaked:
+                raise ValueError(
+                    "Credential fields must not be serialized: "
+                    + ", ".join(sorted(leaked))
+                )
+        return result
+
+
+class UserNestedSerializer(UserOutputSchema):
+    """Nested user projection reusing the canonical schema (no lang)."""

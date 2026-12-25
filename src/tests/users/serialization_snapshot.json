@@ -1,0 +1,24 @@
+{
+  "GET /users/me": {
+    "data": {
+      "color": 2,
+      "email": "snapshot@example.com",
+      "fullName": "Snapshot User",
+      "id": "<user-id>",
+      "lang": "en-us",
+      "username": "snapshot_user"
+    },
+    "status": 200
+  },
+  "PUT /users/me": {
+    "data": {
+      "color": 2,
+      "email": "snapshot@example.com",
+      "fullName": "Snapshot User",
+      "id": "<user-id>",
+      "lang": "en-us",
+      "username": "snapshot_user"
+    },
+    "status": 200
+  }
+}

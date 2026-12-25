@@ -1,0 +1,478 @@
+schema_version: '1.0'
+artifact: invariants
+artifact_id: repo:invariants
+scope:
+  id: scope:repo
+  kind: repo
+  source: /home/lyt/tenzu-back
+  docs_path: docs/agent/api/repo
+status: current
+evidence_mode: observed
+last_validated: null
+owners:
+  primary: codebase-recon
+  source_of_truth: true
+depends_on:
+  artifacts:
+    - repo:architecture
+    - repo:data-model
+  scopes:
+    - scope:repo
+  contracts: []
+evidence:
+  - id: ev:inv-cascade
+    kind: file
+    path: src/users/services/__init__.py
+    symbol: delete_user
+    command: null
+    observation: User deletion deletes sole-member projects first, then sole-member workspaces, then memberships/invitations, emitting events before cascade.
+    confidence: high
+  - id: ev:inv-color
+    kind: file
+    path: src/users/models.py
+    symbol: User
+    command: null
+    observation: Color fields use MaxValueValidator(NUM_COLORS) to keep values within the configured palette.
+    confidence: high
+  - id: ev:inv-comment
+    kind: file
+    path: src/comments/models.py
+    symbol: Comment
+    command: null
+    observation: Comment uses DeletedMetaInfoMixin to soft-delete via deleted_at/deleted_by rather than hard delete.
+    confidence: high
+  - id: ev:inv-event-commit
+    kind: file
+    path: src/commons/utils/async_func.py
+    symbol: transaction_on_commit_async
+    command: null
+    observation: Domain events are dispatched only after transaction commit, preventing side effects from uncommitted state.
+    confidence: high
+  - id: ev:inv-feed
+    kind: file
+    path: src/feeds/models.py
+    symbol: FeedItem
+    command: null
+    observation: FeedItem enforces one active release, non-overlapping maintenance/release windows, and CTA action fields via DB constraints.
+    confidence: high
+  - id: ev:inv-files
+    kind: file
+    path: src/commons/utils/files.py
+    symbol: get_obfuscated_file_path
+    command: null
+    observation: Uploaded files are stored under a SHA-256-derived obfuscated directory path with normalized filenames.
+    confidence: high
+  - id: ev:inv-jwt
+    kind: file
+    path: src/configurations/settings.py
+    symbol: NINJA_JWT
+    command: null
+    observation: JWT config enables refresh token rotation and blacklist after rotation.
+    confidence: high
+  - id: ev:inv-membership
+    kind: file
+    path: src/memberships/models.py
+    symbol: Role
+    command: null
+    observation: Role/Membership/Invitation metaclasses generate reference-scoped unique constraints for slug, name, user, and email.
+    confidence: high
+  - id: ev:inv-occ
+    kind: file
+    path: src/base/occ/repositories.py
+    symbol: update
+    command: null
+    observation: Optimistic concurrency increments version and requires current_version when protected attributes change.
+    confidence: high
+  - id: ev:inv-ref-seq
+    kind: file
+    path: src/projects/references/__init__.py
+    symbol: get_new_project_reference_id
+    command: null
+    observation: Story references are drawn from a per-project Postgres sequence, giving gap-free unique refs within a project.
+    confidence: high
+  - id: ev:inv-ref-unique
+    kind: file
+    path: src/projects/references/mixins.py
+    symbol: ProjectReferenceMixin
+    command: null
+    observation: ProjectReferenceMixin adds a unique (project, ref) constraint and index.
+    confidence: high
+  - id: ev:inv-retention
+    kind: file
+    path: src/configurations/conf/storage.py
+    symbol: StorageSettings
+    command: null
+    observation: Cron-based cleanup enforces retention for deleted storage objects, TUS uploads, and read notifications.
+    confidence: high
+  - id: ev:inv-slug
+    kind: file
+    path: src/commons/utils/slug.py
+    symbol: sync_slug_on_save
+    command: null
+    observation: Slugs are generated uniquely within a scope and re-synced on save when names change.
+    confidence: high
+  - id: ev:inv-tags
+    kind: file
+    path: src/stories/tags/models.py
+    symbol: StoryTag
+    command: null
+    observation: StoryTag enforces case-insensitive unique label per project and a color range check constraint.
+    confidence: high
+  - id: ev:inv-tus
+    kind: file
+    path: src/commons/storage/services.py
+    symbol: process_new_tus_content
+    command: null
+    observation: TUS uploads verify offset alignment and use Redis locking to guard concurrent chunk writes.
+    confidence: high
+  - id: ev:inv-user
+    kind: file
+    path: src/users/models.py
+    symbol: User
+    command: null
+    observation: User enforces unique lowercased username/email and a username format regex.
+    confidence: high
+  - id: ev:inv-uuidv7
+    kind: file
+    path: src/base/db/models/__init__.py
+    symbol: BaseDBModel
+    command: null
+    observation: BaseDBModel uses a UUIDv7 default primary key with a cached base64url alias.
+    confidence: high
+  - id: ev:inv-workflow
+    kind: file
+    path: src/workflows/models.py
+    symbol: Workflow
+    command: null
+    observation: Workflow enforces unique (project, slug) and WorkflowStatus enforces unique (workflow, id).
+    confidence: high
+  - id: ev:inv-serialization
+    kind: file
+    path: src/users/serializers/nested.py
+    symbol: UserNestedSerializer
+    command: null
+    observation: UserNestedSerializer declares only id, username, full_name, color and email (UserSerializer adds lang); no password or hash field is declared.
+    confidence: high
+unknowns:
+  - No DB-level unique constraint was observed on Story title; title uniqueness is not enforced.
+  - VersionedMixin/OCC is applied to Story but not uniformly across all models; concurrency behavior for other entities is unverified.
+  - Rate limiting and brute-force protection are not enforced in the codebase, so security invariants at the API edge are absent.
+  - Backup/restore procedures that would support recovery invariants are not defined in the repo.
+invariants:
+  - id: invariant:cascade-delete-order
+    name: Deterministic user cascade deletion
+    kind: correctness
+    rule: Deleting a user deletes sole-member projects before sole-member workspaces and emits deletion events for memberships and invitations.
+    enforcement: delete_user service orchestration inside transaction_atomic_async.
+    entities:
+      - entity:user
+      - entity:project
+      - entity:workspace
+    components:
+      - component:users
+      - component:projects
+      - component:workspaces
+    evidence:
+      - ev:inv-cascade
+  - id: invariant:color-bounds
+    name: Color palette bounds
+    kind: correctness
+    rule: User, workspace, project, workflow status, and tag color values stay within the configured palette.
+    enforcement: MaxValueValidator(NUM_COLORS) on color fields.
+    entities:
+      - entity:user
+      - entity:workspace
+      - entity:project
+      - entity:workflow-status
+      - entity:story-tag
+    components:
+      - component:base
+    evidence:
+      - ev:inv-color
+  - id: invariant:email-lowercase
+    change_policy: forbidden
+    name: Lowercased email normalization
+    kind: security
+    rule: Emails are normalized to lowercase across persistence and API validation to prevent duplicate accounts via case variants.
+    enforcement: LowerEmailField, LowerEmailStr, and LowerCharField.
+    entities:
+      - entity:user
+      - entity:workspace-invitation
+      - entity:project-invitation
+    components:
+      - component:base
+      - component:commons
+    evidence:
+      - ev:inv-user
+      - ev:inv-membership
+  - id: invariant:event-after-commit
+    name: Events emitted only after commit
+    kind: correctness
+    rule: Domain side-effect events are published only after the surrounding transaction commits.
+    enforcement: transaction_on_commit_async wrapper used by services.
+    entities: []
+    components:
+      - component:events
+      - component:commons
+    evidence:
+      - ev:inv-event-commit
+  - id: invariant:feed-active-period
+    name: Feed item scheduling invariants
+    kind: correctness
+    rule: At most one release with no end date; maintenance/release windows do not overlap; call-to-action items require action title and URL.
+    enforcement: UniqueConstraint, ExclusionConstraint, and CheckConstraint on feeds.FeedItem.
+    entities:
+      - entity:feed-item
+    components:
+      - component:feeds
+    evidence:
+      - ev:inv-feed
+  - id: invariant:invitation-unique
+    name: Single invitation per email per scope
+    kind: correctness
+    rule: An email has at most one pending invitation per workspace/project.
+    enforcement: UniqueConstraint on (reference, email) generated by InvitationBase metaclass.
+    entities:
+      - entity:workspace-invitation
+      - entity:project-invitation
+    components:
+      - component:memberships
+    evidence:
+      - ev:inv-membership
+  - id: invariant:jwt-rotate-blacklist
+    change_policy: forbidden
+    name: Refresh token rotation and blacklist
+    kind: security
+    rule: Refresh tokens are rotated on refresh and the previous token is blacklisted.
+    enforcement: NINJA_JWT ROTATE_REFRESH_TOKENS and BLACKLIST_AFTER_ROTATION plus token_blacklist app.
+    entities:
+      - entity:outstanding-token
+      - entity:blacklisted-token
+    components:
+      - component:ninja-jwt
+    evidence:
+      - ev:inv-jwt
+  - id: invariant:membership-unique
+    name: Single membership per user per scope
+    kind: correctness
+    rule: A user has at most one membership per workspace/project.
+    enforcement: UniqueConstraint on (reference, user) generated by MembershipBase metaclass.
+    entities:
+      - entity:workspace-membership
+      - entity:project-membership
+    components:
+      - component:memberships
+    evidence:
+      - ev:inv-membership
+  - id: invariant:obfuscated-storage-path
+    name: Obfuscated file storage path
+    kind: security
+    rule: Uploaded files are stored under a randomized hash-derived directory path with normalized filenames to prevent guessing.
+    enforcement: get_obfuscated_file_path / get_overwritable_obfuscated_file_path.
+    entities:
+      - entity:storaged-object
+      - entity:tus-upload
+      - entity:attachment
+    components:
+      - component:commons
+    evidence:
+      - ev:inv-files
+  - id: invariant:only-owner-delete-guard
+    name: Last-owner deletion guard
+    kind: security
+    rule: A user cannot be deleted while they are the only owner of a workspace or project that still has other members.
+    enforcement: delete_user service checks only_owner_queryset and raises MembershipIsTheOnlyOwnerError.
+    entities:
+      - entity:user
+      - entity:workspace
+      - entity:project
+    components:
+      - component:users
+    evidence:
+      - ev:inv-cascade
+  - id: invariant:project-ref-unique
+    name: Per-project story reference uniqueness
+    kind: correctness
+    rule: Story ref is unique within a project and generated from a per-project sequence.
+    enforcement: ProjectReferenceMixin unique (project, ref) constraint plus Postgres sequence creation on Project save.
+    entities:
+      - entity:project
+      - entity:story
+    components:
+      - component:projects
+      - component:stories
+    evidence:
+      - ev:inv-ref-seq
+      - ev:inv-ref-unique
+  - id: invariant:role-constraints
+    name: Role slug and name uniqueness per scope
+    kind: correctness
+    rule: Each role has a unique slug and unique name within its reference (workspace or project).
+    enforcement: UniqueConstraint on (reference, slug) and (reference, name) generated by RoleBase metaclass.
+    entities:
+      - entity:workspace-role
+      - entity:project-role
+    components:
+      - component:memberships
+    evidence:
+      - ev:inv-membership
+  - id: invariant:slug-uniqueness
+    name: Scope-scoped slug uniqueness
+    kind: correctness
+    rule: Generated slugs are unique within their scope and re-synced when the source name changes.
+    enforcement: slugify_uniquely/slugify_uniquely_for_queryset and sync_slug_on_save.
+    entities:
+      - entity:workflow
+      - entity:workspace-role
+      - entity:project-role
+    components:
+      - component:commons
+    evidence:
+      - ev:inv-slug
+  - id: invariant:soft-delete-comments
+    name: Soft-delete comments
+    kind: correctness
+    rule: Comments are soft-deleted by setting deleted_at/deleted_by rather than hard-deleted.
+    enforcement: DeletedMetaInfoMixin on comments.Comment.
+    entities:
+      - entity:comment
+    components:
+      - component:comments
+    evidence:
+      - ev:inv-comment
+  - id: invariant:storage-retention
+    name: Storage retention enforcement
+    kind: recovery
+    rule: Soft-deleted storage objects are purged 90 days later; read notifications after 120 minutes; TUS uploads after 48h.
+    enforcement: Procrastinate periodic cron tasks reading storage/notification settings.
+    entities:
+      - entity:storaged-object
+      - entity:notification
+      - entity:tus-upload
+    components:
+      - component:tasksqueue
+      - component:notifications
+      - component:commons
+    evidence:
+      - ev:inv-retention
+  - id: invariant:story-occ
+    name: Story optimistic concurrency
+    kind: correctness
+    rule: Concurrent story updates increment the version; protected attributes require the caller to match the current version.
+    enforcement: VersionedMixin and base.occ.repositories.update with F('version')+1.
+    entities:
+      - entity:story
+    components:
+      - component:stories
+      - component:base
+    evidence:
+      - ev:inv-occ
+  - id: invariant:story-tag-color-range
+    name: Tag color bounds
+    kind: correctness
+    rule: Story tag color stays within 1..NUM_COLORS.
+    enforcement: CheckConstraint color_between_1_and_num_colors plus validators.
+    entities:
+      - entity:story-tag
+    components:
+      - component:stories
+    evidence:
+      - ev:inv-tags
+  - id: invariant:story-tag-label-unique
+    name: Case-insensitive tag label uniqueness per project
+    kind: correctness
+    rule: Story tag labels are unique per project regardless of case.
+    enforcement: UniqueConstraint on Lower(label) and project.
+    entities:
+      - entity:story-tag
+    components:
+      - component:stories
+    evidence:
+      - ev:inv-tags
+  - id: invariant:tus-offset-integrity
+    name: TUS upload offset integrity
+    kind: correctness
+    rule: Each TUS chunk must align with the stored offset and concurrent writes are serialized with a Redis lock.
+    enforcement: MisalignedOffsets guard and Redis locking in commons.storage services.
+    entities:
+      - entity:tus-upload
+    components:
+      - component:commons
+    evidence:
+      - ev:inv-tus
+  - id: invariant:user-identity-unique
+    change_policy: forbidden
+    name: Unique lowercased username and email
+    kind: correctness
+    rule: Username and email are unique and normalized to lowercase before persistence.
+    enforcement: LowerCharField/LowerEmailField plus unique=True and indexes in users.User.
+    entities:
+      - entity:user
+    components:
+      - component:users
+      - component:base
+    evidence:
+      - ev:inv-user
+  - id: invariant:user-username-format
+    change_policy: forbidden
+    name: Username character set
+    kind: correctness
+    rule: Username matches ^[\w.-]+$.
+    enforcement: RegexValidator on users.User.username.
+    entities:
+      - entity:user
+    components:
+      - component:users
+    evidence:
+      - ev:inv-user
+  - id: invariant:uuidv7-primary-keys
+    change_policy: forbidden
+    name: UUIDv7 primary keys
+    kind: correctness
+    rule: All domain models use a UUIDv7 primary key with a base64url alias for API serialization.
+    enforcement: BaseDBModel.id default uuid.uuid7 and cached b64id.
+    entities:
+      - entity:user
+      - entity:workspace
+      - entity:project
+      - entity:story
+    components:
+      - component:base
+    evidence:
+      - ev:inv-uuidv7
+  - id: invariant:workflow-slug-unique
+    name: Workflow slug uniqueness per project
+    kind: correctness
+    rule: Workflow slug is unique within a project and synced from the name.
+    enforcement: UniqueConstraint (project, slug) and sync_slug_on_save.
+    entities:
+      - entity:workflow
+    components:
+      - component:workflows
+    evidence:
+      - ev:inv-workflow
+      - ev:inv-slug
+  - id: invariant:workflow-status-unique
+    name: Workflow status uniqueness
+    kind: correctness
+    rule: Each workflow status has a unique id within its workflow.
+    enforcement: UniqueConstraint (workflow, id).
+    entities:
+      - entity:workflow-status
+    components:
+      - component:workflows
+    evidence:
+      - ev:inv-workflow
+  - id: invariant:user-serialization-no-secret
+    name: User serialization never exposes credential fields
+    kind: security
+    rule: User and auth API responses may serialize only whitelisted user fields (id, username, fullName, color, email, lang); password and password hashes must never appear in serialized output.
+    enforcement: contract:user-serialization field whitelist in contracts.yaml plus serialization contract tests.
+    change_policy: forbidden
+    entities:
+      - entity:user
+    components:
+      - component:users
+      - component:auth
+    evidence:
+      - ev:inv-serialization

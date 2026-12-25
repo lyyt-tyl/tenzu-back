@@ -1,0 +1,143 @@
+schema_version: '1.0'
+artifact: adr
+artifact_id: repo:adr
+scope:
+  id: scope:repo
+  kind: repo
+  source: /home/lyt/tenzu-back
+  docs_path: docs/agent/api/repo
+status: current
+evidence_mode: mixed
+last_validated: null
+owners:
+  primary: codebase-team
+  source_of_truth: true
+depends_on:
+  artifacts:
+    - repo:contracts
+    - repo:invariants
+    - repo:dependency-rules
+    - repo:design-issues
+    - repo:testing-strategy
+  scopes:
+    - scope:repo
+  contracts:
+    - contract:user-serialization
+evidence:
+  - id: ev:adr-users-serializers
+    kind: file
+    path: src/users/serializers/__init__.py
+    symbol: UserSerializer
+    command: null
+    observation: UserSerializer, UserSearchSerializer, VerificationInfoSerializer, and UserDeleteInfoSerializer are defined inline and import projects/workspaces nested serializers.
+    confidence: high
+  - id: ev:adr-users-serializers-nested
+    kind: file
+    path: src/users/serializers/nested.py
+    symbol: UserNestedSerializer
+    command: null
+    observation: UserNestedSerializer declares only id, username, full_name, color, and email; UserSerializer adds lang.
+    confidence: high
+  - id: ev:adr-users-api
+    kind: file
+    path: src/users/api/__init__.py
+    symbol: users_router
+    command: null
+    observation: "Response schemas vary per endpoint: {data}-enveloped UserSerializer for create/get/put me, bare VerificationInfoSerializer/UserDeleteInfoSerializer/bool/TokenObtainPairOutputSchema for verify/delete-info/reset-password."
+    confidence: high
+  - id: ev:adr-users-contract-test
+    kind: file
+    path: src/tests/users/test_serialization_contract.py
+    symbol: test_get_me_serialization_contract
+    command: null
+    observation: Characterization contract test pins GET /users/me to exactly {id, username, fullName, color, email, lang} and forbids credential fields.
+    confidence: high
+  - id: ev:adr-users-snapshot-test
+    kind: file
+    path: src/tests/users/test_serialization_snapshot.py
+    symbol: test_user_serialization_snapshot
+    command: null
+    observation: Snapshot characterization test compares GET/PUT /users/me payloads against serialization_snapshot.json with ids normalized.
+    confidence: high
+unknowns:
+  - "The resend-verification endpoint declares response 200: None while returning VerificationInfoSerializer; the actual runtime shape must be pinned before contract enumeration."
+  - Whether contract enumeration should also cover src/auth (login/token/refresh) response shapes is deferred; the refactor scope is users serializers/api only.
+adrs:
+  - id: adr:user-serialization-contract-convergence
+    title: Converge user/auth serialization onto explicit contract definitions
+    status: proposed
+    context: >-
+      User and auth response schemas are scattered across src/users/serializers/__init__.py,
+      src/users/serializers/nested.py, and src/users/api/__init__.py, and contract:user-serialization
+      enumerates only the core user object fields. VerificationInfoSerializer, UserDeleteInfoSerializer,
+      UserSearchSerializer, and the TokenObtainPairOutputSchema / bool response shapes are undocumented,
+      and the {data: ...} envelope is applied inconsistently across endpoints.
+    decision: >-
+      Expand contract:user-serialization into a field-by-field register (name, type, alias, required,
+      code location, evidence) for every user/auth response schema, pin the exact per-endpoint envelope,
+      and add an explicit forbidden-field rule for password and password hashes. Keep runtime API responses
+      byte-identical; no model, auth-flow, route, or unrelated-file changes.
+    consequences:
+      - contract:user-serialization becomes the single source of truth for user serialization, replacing scattered inline schema prose.
+      - Each serializer gains a contract evidence link, enabling drift detection via /validate-structured-docs.
+      - No runtime behavior change; characterization tests and snapshots remain green.
+    alternatives:
+      - alternative: Leave serializers undocumented inline.
+        reasoning: Least effort.
+        tradeoff: Rejected; contract:user-serialization stays partial and drift is undetectable.
+      - alternative: Migrate serializers to OpenAPI-only schemas.
+        reasoning: Single generated schema.
+        tradeoff: Rejected; loses field-level invariants and evidence linkage in contracts.yaml.
+      - alternative: Rewrite serializers into a new shared module.
+        reasoning: Centralizes definitions.
+        tradeoff: Rejected; risks changing response output and violates the identical-response mandate.
+    related_refs:
+      - contract:user-serialization
+      - invariant:user-serialization-no-secret
+      - invariant:email-lowercase
+      - invariant:user-identity-unique
+      - invariant:user-username-format
+      - invariant:uuidv7-primary-keys
+      - invariant:jwt-rotate-blacklist
+      - rule-api-to-services
+      - rule-domain-parent-direction
+      - violation-workspaces-serializers-imports-projects
+      - issue:user-serialization-scatter
+      - testplan:user-serialization-contract
+      - testplan:user-serialization-snapshot
+    behavior_to_preserve:
+      - "GET/PUT /users/me return {data: {id, username, fullName, color, email, lang}} with camelCase keys and base64url UUID id."
+      - "POST /users returns {data: {...UserSerializer}}; verify/reset/bool endpoints keep their current bare (non-enveloped) shapes."
+      - Email serialization stays lowercase (EmailStr); username/email uniqueness and username format validators are unchanged.
+      - Password and password hashes never appear in any serialized output.
+    quality_expectations:
+      - "security: credential fields are forbidden in output; no new fields leak."
+      - "correctness: camelCase aliasing, UUID base64url encoding, and the data envelope behavior are preserved exactly."
+      - "interoperability: contract tests and snapshots pin the serialized shape for the frontend."
+    characterization_tests:
+      - ref: testplan:user-serialization-contract
+        detail: Exact key set {id, username, fullName, color, email, lang} and forbidden fields on GET /users/me.
+      - ref: testplan:user-serialization-snapshot
+        detail: Byte-stable snapshot of GET/PUT /users/me with id normalization.
+      - ref: testplan:user-serialization-endpoints
+        detail: Planned extension to POST /users, verify, reset-password, delete-info, and search response shapes.
+    staged_plan:
+      - order: 1
+        step: "Pin the actual resend-verification response shape (declared 200: None vs returned VerificationInfoSerializer) by observing runtime output."
+      - order: 2
+        step: Expand contract:user-serialization with per-schema field registers and per-endpoint envelope/status mappings.
+      - order: 3
+        step: Add explicit forbidden-field rule (password, passwordHash, hashedPassword, isSuperuser, isStaff) to the contract and reference invariant:user-serialization-no-secret.
+      - order: 4
+        step: Add/extend characterization tests to cover the remaining user/auth endpoints; regenerate snapshots under UPDATE_SNAPSHOT=1.
+      - order: 5
+        step: "Validate: run task test plus explicit integration/unit suites, then /validate-structured-docs; confirm identical failure set (1555 passed / 8 env-killed)."
+    validation_refs:
+      - command:task-test
+      - command: pytest src/tests/users/test_serialization_contract.py src/tests/users/test_serialization_snapshot.py
+      - command: pytest src/tests/integration src/tests/unit
+      - command: /validate-structured-docs
+    rollback: >-
+      The refactor is documentation-only for the serialization layer; rollback reverts the contracts.yaml,
+      design-issues.yaml, dependency-rules.yaml, testing-strategy.yaml, and adr.yaml changes via git.
+      No code changes are made, so no migration or data rollback is required.

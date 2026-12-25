@@ -1,0 +1,292 @@
+schema_version: "1.0"
+artifact: dependency_rules
+artifact_id: repo:dependency-rules
+scope:
+  id: scope:repo
+  kind: repo
+  source: /home/lyt/tenzu-back
+  docs_path: docs/agent/api/repo
+status: current
+evidence_mode: observed
+last_validated: null
+owners:
+  primary: codebase-recon
+  source_of_truth: true
+depends_on:
+  artifacts:
+    - repo:architecture
+    - repo:data-model
+  scopes:
+    - scope:repo
+  contracts: []
+evidence:
+  - id: ev:dep-base-sampledata
+    kind: file
+    path: src/base/sampledata/factories.py
+    symbol: null
+    command: null
+    observation: Shared base sampledata imports domain models and services from projects, stories, workspaces, workflows, users, and comments.
+    confidence: high
+  - id: ev:dep-commons-storage
+    kind: file
+    path: src/commons/storage/permissions.py
+    symbol: null
+    command: null
+    observation: Shared commons.storage.permissions imports ProjectPermissionsCheck and WorkspacePermissionsCheck from domain apps.
+    confidence: high
+  - id: ev:dep-config-api
+    kind: file
+    path: src/configurations/api.py
+    symbol: api
+    command: null
+    observation: Composition root imports and registers API routers from every domain and integration module.
+    confidence: high
+  - id: ev:dep-events
+    kind: file
+    path: src/events/event_manager.py
+    symbol: EventsManager
+    command: null
+    observation: Events manager imports Project and Workspace models for channel naming plus User for typing.
+    confidence: high
+  - id: ev:dep-import-export
+    kind: file
+    path: src/import_export/services/__init__.py
+    symbol: null
+    command: null
+    observation: import_export imports attachments, comments, stories, projects, workspaces, memberships, and notifications to rebuild or export projects.
+    confidence: high
+  - id: ev:dep-memberships-services
+    kind: file
+    path: src/memberships/services/__init__.py
+    symbol: null
+    command: null
+    observation: Shared memberships services import Project, Workspace, ProjectImportation, and users services.
+    confidence: high
+  - id: ev:dep-projects-memberships
+    kind: file
+    path: src/projects/memberships/services.py
+    symbol: null
+    command: null
+    observation: projects.memberships.services imports stories.assignments.repositories, creating a projects-to-stories reverse edge.
+    confidence: high
+  - id: ev:dep-stories-tags-api
+    kind: file
+    path: src/stories/tags/api/__init__.py
+    symbol: null
+    command: null
+    observation: stories.tags.api imports projects.projects.api.get_project_or_404 across API layers.
+    confidence: high
+  - id: ev:dep-workflows-api
+    kind: file
+    path: src/workflows/api/__init__.py
+    symbol: null
+    command: null
+    observation: workflows.api imports projects.projects.api.get_project_or_404 across API layers.
+    confidence: high
+  - id: ev:dep-workspaces-memberships
+    kind: file
+    path: src/workspaces/memberships/services.py
+    symbol: null
+    command: null
+    observation: workspaces.memberships.services imports stories.assignments.repositories and projects memberships models/services.
+    confidence: high
+  - id: ev:dep-workspaces-serializers
+    kind: file
+    path: src/workspaces/workspaces/serializers/__init__.py
+    symbol: null
+    command: null
+    observation: workspaces.workspaces.serializers imports projects.projects.serializers.nested across serializer layers.
+    confidence: high
+  - id: ev:dep-users-serializers
+    kind: file
+    path: src/users/serializers/__init__.py
+    symbol: null
+    command: null
+    observation: users.serializers imports ProjectNestedSerializer/ProjectLinkNestedSerializer and WorkspaceNestedSerializer plus their invitation nested serializers across serializer boundaries.
+    confidence: high
+unknowns:
+  - The dependency matrix is derived from static import scanning of top-level app directories; dynamic imports and runtime wiring are not fully enumerated.
+  - No automated dependency-lint tool (e.g., import-linter) or architecture test enforces these rules; they are conventions only.
+  - The intended ownership boundary for the shared memberships module is not documented anywhere in the repo.
+layers:
+  - id: layer-api
+    name: API layer
+    description: Ninja routers and validators that translate HTTP into service calls and permission checks.
+    components: [component:configurations, component:auth, component:system, component:commons]
+  - id: layer-config
+    name: Configuration / composition root
+    description: Django settings, URL/ASGI wiring, and the NinjaAPI router assembly.
+    components: [component:configurations]
+  - id: layer-domain
+    name: Domain layer
+    description: Domain apps owning models, services, repositories, and their own API adapters.
+    components: [component:users, component:workspaces, component:projects, component:stories, component:workflows, component:attachments, component:comments, component:feeds]
+  - id: layer-integration
+    name: Integration layer
+    description: Cross-cutting adapters for realtime events, email, notifications, import/export, auth, and background tasks.
+    components: [component:events, component:emails, component:notifications, component:import-export, component:auth, component:tasksqueue, component:mjml]
+  - id: layer-models
+    name: Model layer
+    description: Django ORM models and shared model mixins; must remain leaf nodes.
+    components: [component:base, component:users, component:workspaces, component:projects, component:stories, component:workflows, component:attachments, component:comments, component:feeds, component:import-export, component:notifications]
+  - id: layer-repositories
+    name: Repository layer
+    description: Data-access functions wrapping querysets and persistence operations.
+    components: [component:base, component:projects, component:stories, component:workflows, component:memberships]
+  - id: layer-services
+    name: Service layer
+    description: Business logic orchestrating repositories, permissions, and side effects.
+    components: [component:projects, component:stories, component:workflows, component:workspaces, component:users, component:memberships]
+  - id: layer-shared
+    name: Shared layer
+    description: Reusable utilities, base models, validators, and permission framework with no domain knowledge.
+    components: [component:base, component:commons, component:permissions, component:memberships]
+rules:
+  - id: rule-api-to-services
+    name: API delegates to services
+    description: API routers resolve objects, check permissions, then delegate mutation/query work to services rather than repositories or querysets directly.
+    direction: api -> services
+    enforcement: convention
+    evidence: [ev:dep-config-api]
+  - id: rule-composition-root
+    name: Single composition root
+    description: Only configurations assembles the full API surface and app wiring; domain apps expose routers rather than self-registering.
+    direction: config -> all
+    enforcement: configurations.api
+    evidence: [ev:dep-config-api]
+  - id: rule-domain-parent-direction
+    name: Domain parent direction
+    description: Child domains depend on parent domains and shared code (stories -> projects -> workspaces), while parents avoid importing children.
+    direction: domain-child -> domain-parent
+    enforcement: convention
+    evidence: [ev:dep-workspaces-memberships]
+  - id: rule-models-leaf
+    name: Models stay leaf nodes
+    description: Model modules must not import services, repositories, or API modules to avoid persistence-to-business-logic cycles.
+    direction: models -> (nothing)
+    enforcement: convention
+    evidence: []
+  - id: rule-shared-no-domain
+    name: Shared code has no domain knowledge
+    description: base, commons, and permissions must not import domain apps; domain-specific behavior belongs in domain modules.
+    direction: shared -/-> domain
+    enforcement: convention (currently violated)
+    evidence: [ev:dep-commons-storage, ev:dep-base-sampledata]
+  - id: rule-side-effects-adapters
+    name: Side effects through adapters
+    description: Events, emails, notifications, and background work are triggered through adapters (EventsManager, Procrastinate tasks) rather than direct broker/SMTP access.
+    direction: services -> integration adapters
+    enforcement: adapter modules
+    evidence: [ev:dep-events, ev:dep-import-export]
+allowed_dependencies:
+  - id: allow-config-to-all
+    from: layer-config
+    to: [layer-api, layer-domain, layer-integration, layer-shared]
+    rationale: The composition root wires routers and settings across the application.
+  - id: allow-domain-to-integration
+    from: layer-domain
+    to: [layer-integration]
+    rationale: Domain services publish events and enqueue email/notification/import work.
+  - id: allow-domain-to-parent
+    from: layer-domain
+    to: [layer-domain]
+    rationale: Child domains may reference parent domain models and services (stories -> projects, projects -> workspaces).
+  - id: allow-domain-to-shared
+    from: layer-domain
+    to: [layer-shared]
+    rationale: Domain code uses shared base models, validators, and permissions.
+  - id: allow-integration-to-domain
+    from: layer-integration
+    to: [layer-domain, layer-shared]
+    rationale: Events, notifications, and import/export read domain models to operate.
+  - id: allow-layered-downward
+    from: layer-api
+    to: [layer-services, layer-shared]
+    rationale: API handlers call services and shared permission/validation helpers.
+  - id: allow-shared-to-shared
+    from: layer-shared
+    to: [layer-shared]
+    rationale: Shared modules compose base, commons, and permissions.
+violations:
+  - id: violation-api-imports-api
+    rule: rule-api-to-services
+    from: layer-api
+    to: layer-api
+    description: stories.tags.api and workflows.api import projects.projects.api.get_project_or_404 instead of a service helper.
+    location: [src/stories/tags/api/__init__.py, src/workflows/api/__init__.py]
+    evidence: [ev:dep-stories-tags-api, ev:dep-workflows-api]
+  - id: violation-base-sampledata-imports-domain
+    rule: rule-shared-no-domain
+    from: layer-shared
+    to: layer-domain
+    description: base.sampledata and the load_sampledata command import domain models/services, coupling the shared base app to every domain.
+    location: [src/base/sampledata/factories.py, src/base/sampledata/demo_data.py, src/base/db/management/commands/load_sampledata.py]
+    evidence: [ev:dep-base-sampledata]
+  - id: violation-commons-imports-domain
+    rule: rule-shared-no-domain
+    from: layer-shared
+    to: layer-domain
+    description: commons.storage.permissions imports project/workspace permission checks; commons.storage also imports users.
+    location: [src/commons/storage/permissions.py, src/commons/storage/services.py, src/commons/storage/repositories.py]
+    evidence: [ev:dep-commons-storage]
+  - id: violation-memberships-imports-domain
+    rule: rule-shared-no-domain
+    from: layer-shared
+    to: layer-domain
+    description: The shared memberships module imports Project, Workspace, ProjectImportation, and users services.
+    location: [src/memberships/services/__init__.py, src/memberships/repositories.py, src/memberships/permissions.py]
+    evidence: [ev:dep-memberships-services]
+  - id: violation-projects-imports-stories
+    rule: rule-domain-parent-direction
+    from: layer-domain
+    to: layer-domain
+    description: projects.memberships.services imports stories.assignments.repositories, reversing the intended parent-to-child direction and forming a cycle.
+    location: [src/projects/memberships/services.py]
+    evidence: [ev:dep-projects-memberships]
+  - id: violation-workspaces-imports-stories
+    rule: rule-domain-parent-direction
+    from: layer-domain
+    to: layer-domain
+    description: workspaces.memberships.services imports stories.assignments.repositories, skipping two layers of domain hierarchy.
+    location: [src/workspaces/memberships/services.py]
+    evidence: [ev:dep-workspaces-memberships]
+  - id: violation-workspaces-serializers-imports-projects
+    rule: rule-api-to-services
+    from: layer-api
+    to: layer-api
+    description: workspaces.workspaces.serializers imports projects.projects.serializers.nested across serializer boundaries.
+    location: [src/workspaces/workspaces/serializers/__init__.py]
+    evidence: [ev:dep-workspaces-serializers]
+  - id: violation-users-serializers-imports-projects-workspaces
+    rule: rule-api-to-services
+    from: layer-api
+    to: layer-api
+    description: users.serializers imports projects and workspaces nested serializers across domain serializer boundaries to compose VerificationInfoSerializer and UserDeleteInfoSerializer.
+    location: [src/users/serializers/__init__.py]
+    evidence: [ev:dep-users-serializers]
+coupling_hotspots:
+  - id: hotspot-configurations-composition-root
+    name: Configurations composition root
+    description: configurations.api and settings are the sole wiring point, importing every domain router and integration module.
+    involved: [component:configurations, component:projects, component:stories, component:workspaces, component:workflows, component:import-export]
+    evidence: [ev:dep-config-api]
+  - id: hotspot-events-domain-coupling
+    name: Events domain coupling
+    description: The events module imports project, workspace, story, and user models for channel naming and permission checks, tying the realtime layer to domain shapes.
+    involved: [component:events, component:projects, component:workspaces, component:stories, component:users]
+    evidence: [ev:dep-events]
+  - id: hotspot-import-export-fanout
+    name: Import/export fan-out
+    description: import_export depends on nearly every domain and integration module, making it the widest-coupled component and a change magnet.
+    involved: [component:import-export, component:attachments, component:comments, component:stories, component:projects, component:workspaces, component:memberships, component:notifications]
+    evidence: [ev:dep-import-export]
+  - id: hotspot-projects-stories-cycle
+    name: Projects-stories cycle
+    description: stories depends on projects models/references/serializers/permissions while projects.memberships depends on stories.assignments, creating a bidirectional cycle.
+    involved: [component:projects, component:stories]
+    evidence: [ev:dep-projects-memberships]
+  - id: hotspot-shared-domain-leak
+    name: Shared-to-domain leak
+    description: base, commons, and memberships reach into domain apps, weakening the shared layer boundary and making those modules non-reusable in isolation.
+    involved: [component:base, component:commons, component:memberships, component:projects, component:workspaces, component:users]
+    evidence: [ev:dep-commons-storage, ev:dep-base-sampledata, ev:dep-memberships-services]

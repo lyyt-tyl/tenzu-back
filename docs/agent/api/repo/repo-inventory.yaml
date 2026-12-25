@@ -1,0 +1,169 @@
+schema_version: "1.0"
+artifact: repo_inventory
+artifact_id: repo:repo-inventory
+scope:
+  id: scope:repo
+  kind: repo
+  source: /home/lyt/tenzu-back
+  docs_path: docs/agent/api/repo
+status: current
+evidence_mode: observed
+last_validated: null
+owners:
+  primary: codebase-recon
+  source_of_truth: true
+depends_on:
+  artifacts: []
+  scopes:
+    - scope:repo
+  contracts: []
+evidence:
+  - id: ev:ri-readme
+    kind: file
+    path: README.md
+    symbol: null
+    command: null
+    observation: Tenzu is an open-source companion tool to launch digital projects; this repository holds the Django backend.
+    confidence: high
+  - id: ev:ri-install
+    kind: file
+    path: INSTALL.md
+    symbol: null
+    command: null
+    observation: Development environment runs on Docker Compose and is driven by go-task; sample env files must be copied before startup.
+    confidence: high
+  - id: ev:ri-taskfile
+    kind: file
+    path: buildrun/docker/docker-compose/dev-env/Taskfile.yml
+    symbol: null
+    command: null
+    observation: Tasks include init-app, test, manage, build, up, stop, migrate, makemigrations, collectstatic, init-data, reset-db, shell, logs.
+    confidence: high
+  - id: ev:ri-pytest
+    kind: file
+    path: src/pytest.ini
+    symbol: null
+    command: null
+    observation: pytest uses -n logical, --reuse-db, --ds=tests.settings_test and ignores tests/integration and tests/unit by default.
+    confidence: high
+  - id: ev:ri-manage
+    kind: file
+    path: src/manage.py
+    symbol: main
+    command: null
+    observation: Django management entry point setting DJANGO_SETTINGS_MODULE.
+    confidence: high
+  - id: ev:ri-api
+    kind: file
+    path: src/configurations/api.py
+    symbol: api
+    command: null
+    observation: NinjaAPI instance with ORJSON parser/renderer, AsyncJWTAuth, centralized exception handlers; all domain routers registered here.
+    confidence: high
+  - id: ev:ri-asgi
+    kind: file
+    path: src/configurations/asgi.py
+    symbol: application
+    command: null
+    observation: ProtocolTypeRouter routes http to the Django ASGI app and websocket to AllowedHostsOriginValidator(URLRouter(...)).
+    confidence: high
+unknowns:
+  - id: unknown:product-metrics
+    note: Availability targets and success metrics are not declared in the repository.
+    confidence: low
+project:
+  name: tenzu-back
+  summary: Backend for Tenzu, an open-source project collaboration tool; modular Django monolith with async REST (Django Ninja) and WebSocket realtime layers.
+  primary_language: Python
+  runtime: Python 3.14, Django, ASGI
+directories:
+  - id: dir:src
+    path: src
+    purpose: Application source; Django apps, configurations, tests and scripts.
+  - id: dir:src/users
+    path: src/users
+    purpose: User model, tokens, tasks, serializers and user management endpoints.
+  - id: dir:src/auth
+    path: src/auth
+    purpose: Authentication backends and allauth/LDAP adapters.
+  - id: dir:src/base
+    path: src/base
+    purpose: Shared model mixins, base serializers, OCC repository and exceptions.
+  - id: dir:src/configurations
+    path: src/configurations
+    purpose: Settings, URL/ASGI/WSGI wiring and NinjaAPI assembly.
+  - id: dir:src/tests
+    path: src/tests
+    purpose: pytest suite with unit, integration and utils/factories helpers.
+  - id: dir:buildrun
+    path: buildrun/docker
+    purpose: Dockerfiles, requirements, compose dev environment and Taskfile.
+  - id: dir:docs
+    path: docs/agent/api/repo
+    purpose: Structured YAML artifacts produced by codebase recon workflows.
+entry_points:
+  - id: entry:manage
+    path: src/manage.py
+    kind: cli
+  - id: entry:api
+    path: src/configurations/api.py
+    kind: http
+    description: NinjaAPI mounted under /api/v1.
+  - id: entry:asgi
+    path: src/configurations/asgi.py
+    kind: asgi
+  - id: entry:wsgi
+    path: src/configurations/wsgi.py
+    kind: wsgi
+  - id: entry:taskfile
+    path: buildrun/docker/docker-compose/dev-env/Taskfile.yml
+    kind: task-runner
+commands:
+  - id: command:task-init-app
+    command: task init-app
+    purpose: Build images, start services, migrate and load baseline data.
+  - id: command:task-test
+    command: task test
+    purpose: Run the pytest suite inside the backend container.
+  - id: command:task-manage
+    command: task manage -- <args>
+    purpose: Run arbitrary Django management commands in the container.
+  - id: command:task-build
+    command: task build
+    purpose: Build the backend Docker image.
+  - id: command:task-migrate
+    command: task migrate
+    purpose: Apply database migrations.
+external_boundaries:
+  - id: boundary:http-api
+    name: REST API
+    description: /api/v1 with JWT bearer auth and pydantic request/response schemas.
+  - id: boundary:websocket
+    name: WebSocket
+    description: /events channel subscription and /collaboration/<project>/<story> Yjs sync.
+  - id: boundary:database
+    name: PostgreSQL 17
+    description: Single system of record, also backs the Procrastinate job table.
+  - id: boundary:redis
+    name: Redis
+    description: Channels pub/sub layer and TUS upload locks.
+  - id: boundary:storage
+    name: S3/MinIO
+    description: Media and static file storage via django-storages and TUS.
+configs:
+  - id: config:pytest-ini
+    path: src/pytest.ini
+  - id: config:secrets-env
+    path: buildrun/docker/tenzu/secrets.env
+  - id: config:dev-env
+    path: buildrun/docker/tenzu/dev.env
+  - id: config:test-env
+    path: buildrun/docker/tenzu/test.env
+  - id: config:caddy-env
+    path: buildrun/docker/caddy/caddy.env
+  - id: config:compose
+    path: buildrun/docker/docker-compose/dev-env/docker-compose.yml
+  - id: config:caddyfile
+    path: buildrun/docker/caddy/Caddyfile
+  - id: config:dockerfile
+    path: buildrun/docker/tenzu/Dockerfile
