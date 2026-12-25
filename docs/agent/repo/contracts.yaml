@@ -1,0 +1,77 @@
+schema_version: '1.0'
+artifact: contracts
+artifact_id: repo:contracts
+scope:
+  id: scope:repo
+  kind: repo
+  source: /home/lyt/tenzu-back
+  docs_path: docs/agent/repo
+status: current
+evidence_mode: observed
+last_validated: null
+owners:
+  primary: codebase-team
+  source_of_truth: true
+depends_on:
+  artifacts:
+    - repo:architecture
+    - repo:data-model
+    - repo:invariants
+  scopes:
+    - scope:repo
+  contracts: []
+evidence:
+  - id: ev:contract-user-serialization
+    kind: file
+    path: src/users/serializers/nested.py
+    symbol: UserNestedSerializer
+    command: null
+    observation: UserNestedSerializer declares id, username, full_name, color and email; no password or hash field is declared.
+    confidence: high
+  - id: ev:contract-user-serializer
+    kind: file
+    path: src/users/serializers/__init__.py
+    symbol: UserSerializer
+    command: null
+    observation: UserSerializer subclasses UserNestedSerializer and adds lang; users API responses wrap it in BaseDataSchema {data: ...}.
+    confidence: high
+unknowns: []
+contracts:
+  - id: contract:user-serialization
+    kind: api-response
+    summary: User and auth API responses serialize only whitelisted user fields and never expose credential fields.
+    owner: users
+    consumers:
+      - api:users
+      - api:auth
+    compatibility: additive fields require contract revision
+    failure_semantics: unexpected field in serialized output is a contract violation
+    security_notes: password and password hashes must never be serialized
+    envelope: '{data: ...}'
+    field_naming: camelCase aliases
+    fields:
+      - name: id
+        type: string
+        required: true
+      - name: username
+        type: string
+        required: true
+      - name: fullName
+        type: string
+        required: true
+      - name: color
+        type: integer
+        required: true
+      - name: email
+        type: string
+        required: true
+      - name: lang
+        type: string
+        required: false
+    forbidden_fields:
+      - password
+      - passwordHash
+      - hashedPassword
+    evidence:
+      - ev:contract-user-serialization
+      - ev:contract-user-serializer

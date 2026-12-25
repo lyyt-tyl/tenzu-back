@@ -1,0 +1,835 @@
+schema_version: '1.0'
+artifact: data_model
+artifact_id: repo:data-model
+scope:
+  id: scope:repo
+  kind: repo
+  source: /d/DESKTOP/rjgc/tenzu-back
+  docs_path: /c/Users/落雨天/.pi/agent/workspaces/--d-DESKTOP-rjgc-tenzu-back--/docs/agent/api/repo
+status: current
+evidence_mode: observed
+last_validated: null
+owners:
+  primary: codebase-recon
+  source_of_truth: true
+depends_on:
+  artifacts:
+    - repo:architecture
+    - repo:repo-inventory
+  scopes:
+    - scope:repo
+  contracts: []
+evidence:
+  - id: ev:dm-assignment
+    kind: file
+    path: src/stories/assignments/models.py
+    symbol: StoryAssignment
+    command: null
+    observation: Through table for story assignees with unique (story, user) constraint.
+    confidence: high
+  - id: ev:dm-attachment
+    kind: file
+    path: src/attachments/models.py
+    symbol: Attachment
+    command: null
+    observation: Attachment references a StoragedObject (RESTRICT) and a generic content object; carries name, content type, and size.
+    confidence: high
+  - id: ev:dm-base
+    kind: file
+    path: src/base/db/models/__init__.py
+    symbol: BaseDBModel
+    command: null
+    observation: BaseDBModel uses a UUIDv7 primary key by default; BaseDBManager enables FETCH_RAISE mode; exposes cached b64id.
+    confidence: high
+  - id: ev:dm-comment
+    kind: file
+    path: src/comments/models.py
+    symbol: Comment
+    command: null
+    observation: Comment is a generic-relation object (content_type + object_id) with created/modified and soft-delete metadata.
+    confidence: high
+  - id: ev:dm-feed
+    kind: file
+    path: src/feeds/models.py
+    symbol: FeedItem
+    command: null
+    observation: FeedItem uses a tstzrange active period with uniqueness/exclusion/check constraints and a read-status through table.
+    confidence: high
+  - id: ev:dm-fields
+    kind: file
+    path: src/base/db/models/fields.py
+    symbol: LowerEmailField
+    command: null
+    observation: LowerEmailField/LowerCharField/LowerSlugField normalize values to lowercase before persistence.
+    confidence: high
+  - id: ev:dm-importation
+    kind: file
+    path: src/import_export/models.py
+    symbol: ProjectImportation
+    command: null
+    observation: ProjectImportation tracks origin type and a pending/ongoing/action-needed/success/failure status with source file and JSON metadata.
+    confidence: high
+  - id: ev:dm-invitation-project
+    kind: file
+    path: src/projects/invitations/models.py
+    symbol: ProjectInvitation
+    command: null
+    observation: ProjectInvitation extends the shared Invitation base with pending_related_data JSON for import-time invites.
+    confidence: high
+  - id: ev:dm-invitation-workspace
+    kind: file
+    path: src/workspaces/invitations/models.py
+    symbol: WorkspaceInvitation
+    command: null
+    observation: WorkspaceInvitation extends the shared Invitation base keyed to a workspace.
+    confidence: high
+  - id: ev:dm-jwt
+    kind: file
+    path: src/ninja_jwt/token_blacklist/models.py
+    symbol: OutstandingToken
+    command: null
+    observation: OutstandingToken and BlacklistedToken store JWT identifiers and tokens for blacklist enforcement.
+    confidence: high
+  - id: ev:dm-membership-base
+    kind: file
+    path: src/memberships/models.py
+    symbol: Role
+    command: null
+    observation: Role/Membership/Invitation are metaclass-generated through models with reference-scoped unique constraints and a permissions ArrayField.
+    confidence: high
+  - id: ev:dm-mixins
+    kind: file
+    path: src/base/db/models/mixins.py
+    symbol: CreatedMetaInfoMixin
+    command: null
+    observation: Reusable created/modified/deleted metadata mixins and title/description update tracking mixins.
+    confidence: high
+  - id: ev:dm-notification
+    kind: file
+    path: src/notifications/models.py
+    symbol: Notification
+    command: null
+    observation: Notification has a type, owner, read_at, and JSON content; read notifications are cleaned by cron.
+    confidence: high
+  - id: ev:dm-project
+    kind: file
+    path: src/projects/projects/models.py
+    symbol: Project
+    command: null
+    observation: Project belongs to a workspace and creates a per-project reference sequence on save; ProjectTemplate stores roles/workflows/statuses as JSON.
+    confidence: high
+  - id: ev:dm-project-membership
+    kind: file
+    path: src/projects/memberships/models.py
+    symbol: ProjectRole
+    command: null
+    observation: ProjectRole and ProjectMembership specialize the shared Role/Membership bases to the Project reference model.
+    confidence: high
+  - id: ev:dm-retention
+    kind: file
+    path: src/configurations/conf/storage.py
+    symbol: StorageSettings
+    command: null
+    observation: 'Retention values: 90 days for deleted storage objects, 48h TUS upload expiration, 120 minutes for read notifications.'
+    confidence: high
+  - id: ev:dm-serializers
+    kind: file
+    path: src/base/serializers/__init__.py
+    symbol: BaseSchema
+    command: null
+    observation: BaseSchema emits camelCase keys and BaseDataSchema wraps payloads in {data}; UUIDs serialize as base64url without padding.
+    confidence: high
+  - id: ev:dm-storage
+    kind: file
+    path: src/commons/storage/models.py
+    symbol: StoragedObject
+    command: null
+    observation: StoragedObject supports soft delete with a deleted_at index; TusUpload tracks offset/total_size and S3 multipart metadata.
+    confidence: high
+  - id: ev:dm-story
+    kind: file
+    path: src/stories/stories/models.py
+    symbol: Story
+    command: null
+    observation: Story mixes versioning, project reference, ordering, title/description update tracking, and generic attachments/comments; stores description_binary CRDT.
+    confidence: high
+  - id: ev:dm-tags
+    kind: file
+    path: src/stories/tags/models.py
+    symbol: StoryTag
+    command: null
+    observation: StoryTag enforces case-insensitive unique label per project and a color range; StoryTagAssignment is a unique through table.
+    confidence: high
+  - id: ev:dm-user
+    kind: file
+    path: src/users/models.py
+    symbol: User
+    command: null
+    observation: User is a custom auth user with lowercased unique username/email, color, terms/privacy acceptance timestamps, and verification timestamp.
+    confidence: high
+  - id: ev:dm-users-tasks
+    kind: file
+    path: src/users/repositories.py
+    symbol: clean_expired_users
+    command: null
+    observation: Inactive users that never verified and have no outstanding token are deleted by a periodic task.
+    confidence: high
+  - id: ev:dm-workflow
+    kind: file
+    path: src/workflows/models.py
+    symbol: Workflow
+    command: null
+    observation: Workflow and WorkflowStatus are ordered within a project/workflow with unique (project, slug) and (workflow, id) constraints.
+    confidence: high
+  - id: ev:dm-workspace
+    kind: file
+    path: src/workspaces/workspaces/models.py
+    symbol: Workspace
+    command: null
+    observation: Workspace is the top-level container with members and roles through workspace membership tables.
+    confidence: high
+unknowns:
+  - No automated GDPR-style data export or right-to-erasure flow is visible in the codebase; deletion is handled by cascade and a user deletion service, not a compliance export.
+  - data_classification values are inferred from field semantics (PII vs internal), not from explicit policy labels in the repo.
+  - Retention for most domain entities (projects, stories, comments) is tied to user/project deletion; no explicit archival policy is defined.
+  - Social/allauth accounts (SocialAccount, EmailAddress) are managed by django-allauth and were not deeply inventoried here.
+  - Exact serialized shapes of Taiga/Trello import files are defined by import_export serializers and were not exhaustively enumerated.
+entities:
+  - id: entity:attachment
+    name: Attachment
+    model: attachments.Attachment
+    component: component:attachments
+    description: Generic-relation attachment referencing a StoragedObject (RESTRICT) with name, content type, and size.
+    data_classification: confidential
+    retention_class: cascade-on-delete
+    lifecycle: lifecycle-attachment
+    evidence:
+      - ev:dm-attachment
+  - id: entity:blacklisted-token
+    name: BlacklistedToken
+    model: ninja_jwt.token_blacklist.BlacklistedToken
+    component: component:ninja-jwt
+    description: One-to-one record marking an outstanding token as blacklisted.
+    data_classification: confidential
+    retention_class: jwt-expiry
+    lifecycle: lifecycle-token
+    evidence:
+      - ev:dm-jwt
+  - id: entity:comment
+    name: Comment
+    model: comments.Comment
+    component: component:comments
+    description: Generic-relation comment (content_type + object_id) with soft-delete metadata; content object must expose project.
+    data_classification: internal
+    retention_class: soft-delete
+    lifecycle: lifecycle-comment
+    evidence:
+      - ev:dm-comment
+      - ev:dm-mixins
+  - id: entity:feed-item
+    name: FeedItem
+    model: feeds.FeedItem
+    component: component:feeds
+    description: Feed item with type, markdown content, action, and active period range used for scheduled/active/expired states.
+    data_classification: internal
+    retention_class: active-window
+    lifecycle: lifecycle-feed-item
+    evidence:
+      - ev:dm-feed
+  - id: entity:feed-item-read-status
+    name: FeedItemReadStatus
+    model: feeds.FeedItemReadStatus
+    component: component:feeds
+    description: Through table tracking per-user read state; unique (feed_item, user).
+    data_classification: internal
+    retention_class: until-delete
+    lifecycle: lifecycle-read-status
+    evidence:
+      - ev:dm-feed
+  - id: entity:notification
+    name: Notification
+    model: notifications.Notification
+    component: component:notifications
+    description: In-app notification with type, owner, read_at, and JSON content; read notifications deleted after 120 minutes.
+    data_classification: internal
+    retention_class: 120m-after-read
+    lifecycle: lifecycle-notification
+    evidence:
+      - ev:dm-notification
+      - ev:dm-retention
+  - id: entity:outstanding-token
+    name: OutstandingToken
+    model: ninja_jwt.token_blacklist.OutstandingToken
+    component: component:ninja-jwt
+    description: Stores JWT identifier and token for blacklist support; flushed when expired.
+    data_classification: confidential
+    retention_class: jwt-expiry
+    lifecycle: lifecycle-token
+    evidence:
+      - ev:dm-jwt
+  - id: entity:project
+    name: Project
+    model: projects.Project
+    component: component:projects
+    description: Project within a workspace with members, roles, invitations, and a per-project reference sequence created on save.
+    data_classification: internal
+    retention_class: cascade-on-delete
+    lifecycle: lifecycle-project
+    evidence:
+      - ev:dm-project
+  - id: entity:project-importation
+    name: ProjectImportation
+    model: import_export.ProjectImportation
+    component: component:import-export
+    description: Import job with origin type, status, source file, pending invites, and progress/error metadata.
+    data_classification: confidential
+    retention_class: until-delete
+    lifecycle: lifecycle-importation
+    evidence:
+      - ev:dm-importation
+  - id: entity:project-invitation
+    name: ProjectInvitation
+    model: projects_invitations.ProjectInvitation
+    component: component:projects
+    description: Email invitation with status and pending_related_data JSON for import-time invites; unique (project, email).
+    data_classification: personal
+    retention_class: until-delete
+    lifecycle: lifecycle-invitation
+    evidence:
+      - ev:dm-invitation-project
+  - id: entity:project-membership
+    name: ProjectMembership
+    model: projects_memberships.ProjectMembership
+    component: component:projects
+    description: Through table linking User and Project with a role; unique (project, user).
+    data_classification: internal
+    retention_class: cascade-on-delete
+    lifecycle: lifecycle-membership
+    evidence:
+      - ev:dm-project-membership
+  - id: entity:project-role
+    name: ProjectRole
+    model: projects_memberships.ProjectRole
+    component: component:projects
+    description: Project-scoped role carrying a permissions ArrayField; unique (project, slug) and (project, name).
+    data_classification: internal
+    retention_class: cascade-on-delete
+    lifecycle: lifecycle-role
+    evidence:
+      - ev:dm-project-membership
+  - id: entity:project-template
+    name: ProjectTemplate
+    model: projects.ProjectTemplate
+    component: component:projects
+    description: Seed template holding roles, workflows, and workflow statuses as JSON; unique slug.
+    data_classification: internal
+    retention_class: permanent
+    lifecycle: lifecycle-project-template
+    evidence:
+      - ev:dm-project
+  - id: entity:storaged-object
+    name: StoragedObject
+    model: storage.StoragedObject
+    component: component:commons
+    description: File storage record with obfuscated path and soft-delete; purged 90 days after deletion.
+    data_classification: confidential
+    retention_class: soft-delete-90d
+    lifecycle: lifecycle-storaged-object
+    evidence:
+      - ev:dm-storage
+      - ev:dm-retention
+  - id: entity:story
+    name: Story
+    model: stories.Story
+    component: component:stories
+    description: Ticket with title, text description, Yjs CRDT binary description, per-project ref, version, order, workflow/status, assignees, and tags.
+    data_classification: internal
+    retention_class: cascade-on-delete
+    lifecycle: lifecycle-story
+    evidence:
+      - ev:dm-story
+      - ev:dm-base
+  - id: entity:story-assignment
+    name: StoryAssignment
+    model: stories_assignments.StoryAssignment
+    component: component:stories
+    description: Through table for story assignees; unique (story, user).
+    data_classification: internal
+    retention_class: cascade-on-delete
+    lifecycle: lifecycle-membership
+    evidence:
+      - ev:dm-assignment
+  - id: entity:story-tag
+    name: StoryTag
+    model: stories_tags.StoryTag
+    component: component:stories
+    description: Project-scoped tag with case-insensitive unique label per project and bounded color.
+    data_classification: internal
+    retention_class: cascade-on-delete
+    lifecycle: lifecycle-tag
+    evidence:
+      - ev:dm-tags
+  - id: entity:story-tag-assignment
+    name: StoryTagAssignment
+    model: stories_tags.StoryTagAssignment
+    component: component:stories
+    description: Through table for story tags; unique (story, tag).
+    data_classification: internal
+    retention_class: cascade-on-delete
+    lifecycle: lifecycle-membership
+    evidence:
+      - ev:dm-tags
+  - id: entity:tus-upload
+    name: TusUpload
+    model: storage.TusUpload
+    component: component:commons
+    description: Resumable TUS upload state with offset, total size, completion hook, and S3 multipart metadata; expires after 48h.
+    data_classification: confidential
+    retention_class: 48h-expiry
+    lifecycle: lifecycle-tus-upload
+    evidence:
+      - ev:dm-storage
+      - ev:dm-retention
+  - id: entity:user
+    name: User
+    model: users.User
+    component: component:users
+    description: Custom Django auth user with UUIDv7 key, lowercased unique username and email, color, language, superuser flag, and terms/privacy acceptance timestamps.
+    data_classification: personal
+    retention_class: until-delete
+    lifecycle: lifecycle-user
+    evidence:
+      - ev:dm-user
+      - ev:dm-base
+      - ev:dm-fields
+  - id: entity:workflow
+    name: Workflow
+    model: workflows.Workflow
+    component: component:workflows
+    description: Kanban workflow within a project with ordered statuses; unique (project, slug).
+    data_classification: internal
+    retention_class: cascade-on-delete
+    lifecycle: lifecycle-workflow
+    evidence:
+      - ev:dm-workflow
+  - id: entity:workflow-status
+    name: WorkflowStatus
+    model: workflows.WorkflowStatus
+    component: component:workflows
+    description: Status column inside a workflow with a color; unique (workflow, id).
+    data_classification: internal
+    retention_class: cascade-on-delete
+    lifecycle: lifecycle-workflow-status
+    evidence:
+      - ev:dm-workflow
+  - id: entity:workspace
+    name: Workspace
+    model: workspaces.Workspace
+    component: component:workspaces
+    description: Top-level collaboration container; members through WorkspaceMembership and roles through WorkspaceRole.
+    data_classification: internal
+    retention_class: cascade-on-delete
+    lifecycle: lifecycle-workspace
+    evidence:
+      - ev:dm-workspace
+  - id: entity:workspace-invitation
+    name: WorkspaceInvitation
+    model: workspaces_invitations.WorkspaceInvitation
+    component: component:workspaces
+    description: Email invitation with status and resend/revoke metadata; unique (workspace, email).
+    data_classification: personal
+    retention_class: until-delete
+    lifecycle: lifecycle-invitation
+    evidence:
+      - ev:dm-invitation-workspace
+  - id: entity:workspace-membership
+    name: WorkspaceMembership
+    model: workspaces_memberships.WorkspaceMembership
+    component: component:workspaces
+    description: Through table linking User and Workspace with a role; unique (workspace, user).
+    data_classification: internal
+    retention_class: cascade-on-delete
+    lifecycle: lifecycle-membership
+    evidence:
+      - ev:dm-membership-base
+  - id: entity:workspace-role
+    name: WorkspaceRole
+    model: workspaces_memberships.WorkspaceRole
+    component: component:workspaces
+    description: Workspace-scoped role carrying a permissions ArrayField; unique (workspace, slug) and (workspace, name).
+    data_classification: internal
+    retention_class: cascade-on-delete
+    lifecycle: lifecycle-role
+    evidence:
+      - ev:dm-membership-base
+lifecycles:
+  - id: lifecycle-attachment
+    name: Attachment lifecycle
+    states:
+      - created
+      - deleted
+    transitions:
+      - from: created
+        to: deleted
+        trigger: attachment removal; underlying StoragedObject is soft-deleted and later purged
+    evidence:
+      - ev:dm-attachment
+      - ev:dm-storage
+  - id: lifecycle-comment
+    name: Comment lifecycle
+    states:
+      - created
+      - soft_deleted
+    transitions:
+      - from: created
+        to: soft_deleted
+        trigger: deletion sets deleted_at/deleted_by rather than hard delete
+    evidence:
+      - ev:dm-comment
+      - ev:dm-mixins
+  - id: lifecycle-feed-item
+    name: Feed item lifecycle
+    states:
+      - scheduled
+      - active
+      - expired
+    transitions:
+      - from: scheduled
+        to: active
+        trigger: active_period lower bound reached
+      - from: active
+        to: expired
+        trigger: active_period upper bound reached
+    evidence:
+      - ev:dm-feed
+  - id: lifecycle-importation
+    name: Project importation lifecycle
+    states:
+      - pending
+      - ongoing
+      - action_needed
+      - success
+      - failure
+    transitions:
+      - from: pending
+        to: ongoing
+        trigger: processing starts
+      - from: ongoing
+        to: action_needed
+        trigger: invalid or partial import requires user action
+      - from: ongoing
+        to: success
+        trigger: import completes
+      - from: ongoing
+        to: failure
+        trigger: server error
+    evidence:
+      - ev:dm-importation
+  - id: lifecycle-invitation
+    name: Invitation lifecycle
+    states:
+      - pending
+      - accepted
+      - revoked
+      - denied
+    transitions:
+      - from: pending
+        to: accepted
+        trigger: invitee accepts
+      - from: pending
+        to: revoked
+        trigger: inviter revokes
+      - from: pending
+        to: denied
+        trigger: invitee rejects
+    evidence:
+      - ev:dm-invitation-project
+      - ev:dm-invitation-workspace
+  - id: lifecycle-membership
+    name: Membership lifecycle
+    states:
+      - active
+      - deleted
+    transitions:
+      - from: active
+        to: deleted
+        trigger: member removal or cascade on reference/user deletion
+    evidence:
+      - ev:dm-membership-base
+      - ev:dm-assignment
+  - id: lifecycle-notification
+    name: Notification lifecycle
+    states:
+      - unread
+      - read
+      - deleted
+    transitions:
+      - from: unread
+        to: read
+        trigger: read_at set
+      - from: read
+        to: deleted
+        trigger: cron cleanup 120 minutes after read
+    evidence:
+      - ev:dm-notification
+      - ev:dm-retention
+  - id: lifecycle-project
+    name: Project lifecycle
+    states:
+      - active
+      - deleted
+    transitions:
+      - from: active
+        to: deleted
+        trigger: deletion cascades stories, workflows, memberships, invitations, and the per-project reference sequence
+    evidence:
+      - ev:dm-project
+  - id: lifecycle-project-template
+    name: Project template lifecycle
+    states:
+      - active
+    transitions: []
+    evidence:
+      - ev:dm-project
+  - id: lifecycle-read-status
+    name: Feed item read status lifecycle
+    states:
+      - unread
+      - read
+    transitions:
+      - from: unread
+        to: read
+        trigger: read_at set
+    evidence:
+      - ev:dm-feed
+  - id: lifecycle-role
+    name: Role lifecycle
+    states:
+      - active
+      - updated
+      - deleted
+    transitions:
+      - from: active
+        to: updated
+        trigger: permission/name/order changes (editable roles only)
+      - from: active
+        to: deleted
+        trigger: role deletion (RESTRICT on memberships)
+    evidence:
+      - ev:dm-membership-base
+  - id: lifecycle-storaged-object
+    name: Storage object lifecycle
+    states:
+      - created
+      - soft_deleted
+      - purged
+    transitions:
+      - from: created
+        to: soft_deleted
+        trigger: logical deletion sets deleted_at
+      - from: soft_deleted
+        to: purged
+        trigger: cron cleanup 90 days after deletion
+    evidence:
+      - ev:dm-storage
+      - ev:dm-retention
+  - id: lifecycle-story
+    name: Story lifecycle
+    states:
+      - created
+      - status_changed
+      - deleted
+    transitions:
+      - from: created
+        to: status_changed
+        trigger: workflow status transitions (version increments, title/description update timestamps)
+      - from: created
+        to: deleted
+        trigger: project cascade or explicit story deletion
+    evidence:
+      - ev:dm-story
+  - id: lifecycle-tag
+    name: Story tag lifecycle
+    states:
+      - active
+      - deleted
+    transitions:
+      - from: active
+        to: deleted
+        trigger: project cascade or tag deletion
+    evidence:
+      - ev:dm-tags
+  - id: lifecycle-token
+    name: JWT token lifecycle
+    states:
+      - outstanding
+      - blacklisted
+      - expired
+    transitions:
+      - from: outstanding
+        to: blacklisted
+        trigger: refresh rotation blacklists the token
+      - from: outstanding
+        to: expired
+        trigger: expires_at passes and periodic flush deletes it
+    evidence:
+      - ev:dm-jwt
+  - id: lifecycle-tus-upload
+    name: TUS upload lifecycle
+    states:
+      - created
+      - resumable
+      - completed
+      - expired
+    transitions:
+      - from: created
+        to: resumable
+        trigger: chunk uploads advance offset
+      - from: resumable
+        to: completed
+        trigger: final chunk and completion hook
+      - from: created
+        to: expired
+        trigger: 48h expiry cleanup
+    evidence:
+      - ev:dm-storage
+      - ev:dm-retention
+  - id: lifecycle-user
+    name: User lifecycle
+    states:
+      - pending_verification
+      - active
+      - deleted
+    transitions:
+      - from: pending_verification
+        to: active
+        trigger: email verification (is_active=True, date_verification set)
+      - from: pending_verification
+        to: deleted
+        trigger: periodic cleanup of inactive never-verified users without outstanding tokens
+      - from: active
+        to: deleted
+        trigger: explicit user deletion service (with ownership guard)
+    evidence:
+      - ev:dm-user
+      - ev:dm-users-tasks
+  - id: lifecycle-workflow
+    name: Workflow lifecycle
+    states:
+      - active
+      - reordered
+      - deleted
+    transitions:
+      - from: active
+        to: reordered
+        trigger: status reorder
+      - from: active
+        to: deleted
+        trigger: project cascade or explicit deletion
+    evidence:
+      - ev:dm-workflow
+  - id: lifecycle-workflow-status
+    name: Workflow status lifecycle
+    states:
+      - active
+      - reordered
+      - deleted
+    transitions:
+      - from: active
+        to: reordered
+        trigger: reorder within workflow
+      - from: active
+        to: deleted
+        trigger: workflow cascade
+    evidence:
+      - ev:dm-workflow
+  - id: lifecycle-workspace
+    name: Workspace lifecycle
+    states:
+      - active
+      - deleted
+    transitions:
+      - from: active
+        to: deleted
+        trigger: deletion cascades memberships, roles, invitations, and projects
+    evidence:
+      - ev:dm-workspace
+serialized_formats:
+  - id: crdt-binary
+    name: Yjs CRDT binary
+    description: Story rich text is persisted as a Yjs binary update in Story.description_binary and synchronized over WebSocket.
+    evidence:
+      - ev:dm-story
+  - id: email
+    name: Email
+    description: Emails are rendered to HTML and text from MJML-compiled templates before sending.
+    evidence:
+      - ev:dm-serializers
+  - id: error-envelope
+    name: Error envelope
+    description: 'Errors are returned as {error: {code, detail, msg}} with domain exception mapping in the NinjaAPI handlers.'
+    evidence:
+      - ev:dm-serializers
+  - id: import-json
+    name: Import/export JSON
+    description: Project import/export uses JSON documents (Tenzu, Taiga, Trello) through import_export serializers.
+    evidence:
+      - ev:dm-importation
+  - id: jwt
+    name: JWT
+    description: HS512-signed access/refresh tokens with token_type, jti, and user_id claims; refresh rotation and blacklist enabled.
+    evidence:
+      - ev:dm-jwt
+  - id: rest-envelope
+    name: REST JSON envelope
+    description: 'Success payloads wrap the model in {data: ...} via BaseDataSchema; keys are camelCase via alias_generator; UUIDs serialize as base64url without padding; file fields serialize as absolute URLs.'
+    evidence:
+      - ev:dm-serializers
+  - id: websocket-event
+    name: WebSocket event JSON
+    description: Real-time messages use typed envelopes (event/action/system) serialized via ORJSON with channel and payload.
+    evidence:
+      - ev:dm-serializers
+retention_notes:
+  - subject: Deleted storage objects
+    rule: Purged by cron 90 days after soft delete (DAYS_TO_STORE_DELETED_STORAGED_OBJECTS).
+    evidence:
+      - ev:dm-retention
+  - subject: Inactive users
+    rule: Users with is_active=False, no verification, and no outstanding token are deleted by cron (CLEAN_EXPIRED_USERS_CRON).
+    evidence:
+      - ev:dm-users-tasks
+  - subject: JWT tokens
+    rule: Expired outstanding tokens are flushed by the flushexpiredtokens management command.
+    evidence:
+      - ev:dm-jwt
+  - subject: Read notifications
+    rule: Deleted by cron 120 minutes after being read (MINUTES_TO_STORE_READ_NOTIFICATIONS).
+    evidence:
+      - ev:dm-retention
+  - subject: TUS uploads
+    rule: Expired uploads cleaned by cron after 48h (TUS_UPLOAD_EXPIRATION).
+    evidence:
+      - ev:dm-retention
+compliance_notes:
+  - subject: Data export and erasure
+    note: No automated GDPR-style export or erasure request flow was observed; this is an open compliance gap.
+    evidence: []
+  - subject: Deletion behavior
+    note: User deletion cascades memberships, invitations, owned projects, and sole-member workspaces; an ownership guard prevents deleting the last owner of a shared workspace/project.
+    evidence:
+      - ev:dm-users-tasks
+  - subject: Legal acceptance
+    note: Terms of service and privacy policy acceptance timestamps are recorded on the user record.
+    evidence:
+      - ev:dm-user
+  - subject: License and disclosure
+    note: AGPL-3.0-or-later licensed; security issues are reported via GitHub advisories or email per SECURITY.md.
+    evidence:
+      - ev:dm-retention
+  - subject: PII handling
+    note: User email, username, and full_name plus invitation emails are stored; emails and usernames are normalized to lowercase for deduplication and consistency.
+    evidence:
+      - ev:dm-user
+      - ev:dm-fields
+      - ev:dm-invitation-project
