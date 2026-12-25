@@ -4,7 +4,7 @@ artifact_id: repo:repo-inventory
 scope:
   id: scope:repo
   kind: repo
-  source: /d/DESKTOP/rjgc/tenzu-back
+  source: /home/lyt/tenzu-back
   docs_path: /c/Users/落雨天/.pi/agent/workspaces/--d-DESKTOP-rjgc-tenzu-back--/docs/agent/api/repo
 status: current
 evidence_mode: observed
@@ -99,7 +99,7 @@ directories:
     path: buildrun/docker
     purpose: Dockerfiles, requirements, compose dev environment and Taskfile.
   - id: dir:docs
-    path: docs/agent/repo
+    path: docs/agent/api/repo
     purpose: Structured YAML artifacts produced by codebase recon workflows.
 entry_points:
   - id: entry:manage

@@ -2,7 +2,7 @@
 
 软件工程 · 第 1 周 · 交付物 1
 代码库：BIRU-Scop/tenzu-back（fork：lyyt-yl/tenzu-back）　本地：D:\DESKTOP\rjgc\tenzu-back
-结构化制品：docs/agent/repo/
+结构化制品：docs/agent/api/repo/
 
 ## 一、选定区域及其引用位置
 
@@ -43,4 +43,4 @@
 - 测试套件：task test 可运行，1555 passed（详见第三节）
 - 工具：pi install npm:pi-agent-codebase-workflows
 - 侦察工作流：/recon-02-architecture、/recon-03-data-invariants、/recon-04-dependency-rules、/recon-10-risk-tests
-- 生成制品：docs/agent/repo/ 下 architecture.yaml、data-model.yaml、invariants.yaml、dependency-rules.yaml、design-issues.yaml、testing-strategy.yaml、repo-inventory.yaml
+- 生成制品：docs/agent/api/repo/ 下 architecture.yaml、data-model.yaml、invariants.yaml、dependency-rules.yaml、design-issues.yaml、testing-strategy.yaml、repo-inventory.yaml

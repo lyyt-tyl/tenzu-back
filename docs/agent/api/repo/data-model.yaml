@@ -4,7 +4,7 @@ artifact_id: repo:data-model
 scope:
   id: scope:repo
   kind: repo
-  source: /d/DESKTOP/rjgc/tenzu-back
+  source: /home/lyt/tenzu-back
   docs_path: /c/Users/落雨天/.pi/agent/workspaces/--d-DESKTOP-rjgc-tenzu-back--/docs/agent/api/repo
 status: current
 evidence_mode: observed
